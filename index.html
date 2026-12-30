@@ -1,4 +1,3 @@
-html
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -11,15 +10,20 @@ html
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23b91c1c'/%3E%3Ccircle cx='50' cy='50' r='39' fill='%23fdf6e3' stroke='%23f59e0b' stroke-width='4'/%3E%3Ctext x='50' y='66' font-size='48' text-anchor='middle' fill='%23b91c1c' font-family='serif' font-weight='bold'%3E帥%3C/text%3E%3C/svg%3E" />
   <title>Cờ Tướng Online — Đấu Trí Kỳ Nghệ</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.15.2/dist/mqtt.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body { margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f172a; color: #f1f5f9; min-height: 100vh; overflow-x: hidden; }
-    .glass-panel { background: rgba(30, 41, 59, 0.86); backdrop-filter: blur(12px); border: 1px solid rgba(148, 163, 184, 0.16); }
-    .board-frame { box-shadow: 0 22px 50px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(251, 191, 36, 0.2); }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0f172a; color: #f1f5f9; min-height: 100dvh;
+      overflow-x: hidden; overscroll-behavior: none;
+    }
+    .glass-panel { background: rgba(30, 41, 59, 0.88); backdrop-filter: blur(12px); border: 1px solid rgba(148, 163, 184, 0.16); }
+    .board-frame { box-shadow: 0 18px 42px -10px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(251, 191, 36, 0.22); }
     #xiangqiCanvas { display: block; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
     .custom-scroll::-webkit-scrollbar { width: 5px; }
     .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); border-radius: 999px; }
@@ -27,124 +31,132 @@ html
     .eval-fill { transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
     .toast-enter { animation: toastIn 0.22s ease-out forwards; }
     @keyframes toastIn { from { opacity: 0; transform: translate(-50%, -10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+    @media (max-width: 640px) { input, select, textarea { font-size: 16px !important; } }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 antialiased selection:bg-amber-500/30">
+<body class="bg-slate-950 text-slate-100 antialiased selection:bg-amber-500/30 pb-[env(safe-area-inset-bottom)]">
 
-  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-slate-800/95 border border-amber-400/50 text-amber-200 text-xs sm:text-sm font-semibold shadow-2xl pointer-events-none text-center max-w-[90vw]"></div>
+  <div id="toast" class="fixed top-3 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-slate-800/95 border border-amber-400/50 text-amber-200 text-xs sm:text-sm font-semibold shadow-2xl pointer-events-none text-center max-w-[92vw]"></div>
 
-  <div class="max-w-6xl mx-auto px-3 sm:px-5 py-3 sm:py-4 min-h-screen flex flex-col">
-    <!-- Header -->
-    <header class="flex flex-wrap items-center justify-between gap-2 mb-3">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-red-600 to-amber-600 flex items-center justify-center shadow-lg shadow-red-600/25 text-amber-100 text-lg font-black border border-amber-300/40" style="font-family: 'Noto Serif SC', serif;">帥</div>
-        <div>
-          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">Cờ Tướng Online</h1>
-          <p id="modeSubtitle" class="text-xs text-slate-400">Đấu với Máy • Trung bình</p>
+  <div class="max-w-6xl mx-auto px-2 sm:px-5 py-2 sm:py-4 min-h-[100dvh] flex flex-col">
+    <!-- Compact Mobile-First Header -->
+    <header class="flex items-center justify-between gap-1.5 mb-2 sm:mb-3">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-red-600 to-amber-600 flex items-center justify-center shadow-lg text-amber-100 text-base sm:text-lg font-black border border-amber-300/40 shrink-0" style="font-family: 'Noto Serif SC', serif;">帥</div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-lg font-bold tracking-tight text-white leading-tight truncate">Cờ Tướng</h1>
+          <p id="modeSubtitle" class="text-[11px] sm:text-xs text-slate-400 truncate">Đấu với Máy • Trung bình</p>
         </div>
       </div>
-      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-        <button id="btnOnline" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-bold text-xs sm:text-sm transition shadow-md shadow-emerald-500/25">🌐 Chơi với bạn</button>
-        <button id="btnNewGame" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-semibold text-xs sm:text-sm transition">Ván mới</button>
-        <button id="btnPuzzles" type="button" title="Giải Cờ Thế" class="px-2.5 py-1.5 rounded-lg glass-panel hover:bg-slate-700/80 text-emerald-300 text-xs sm:text-sm font-medium transition">🧩 <span class="hidden sm:inline">Cờ thế</span></button>
-        <button id="btnFEN" type="button" title="Mã FEN" class="px-2.5 py-1.5 rounded-lg glass-panel hover:bg-slate-700/80 text-sky-300 text-xs sm:text-sm font-medium transition">⚙️</button>
-        <button id="btnLabelStyle" type="button" title="Chữ Hán / Chữ Việt" class="px-2.5 py-1.5 rounded-lg glass-panel hover:bg-slate-700/80 text-amber-200 text-xs sm:text-sm font-medium transition">🈳</button>
-        <button id="btnTheme" type="button" title="Đổi màu bàn cờ" class="px-2.5 py-1.5 rounded-lg glass-panel hover:bg-slate-700/80 text-slate-200 text-xs sm:text-sm font-medium transition">🎨</button>
-        <button id="btnMute" type="button" title="Âm thanh (M)" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg glass-panel hover:bg-slate-700/80 flex items-center justify-center text-sm transition">🔊</button>
+      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <button id="btnOnline" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-bold text-xs sm:text-sm transition shadow-md shadow-emerald-500/25">🌐 <span class="hidden xs:inline sm:inline">Đấu bạn</span><span class="sm:hidden">Bạn</span></button>
+        <button id="btnNewGame" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-semibold text-xs sm:text-sm transition">Mới</button>
+        <button id="btnPuzzles" type="button" title="Cờ Thế" class="w-8 h-8 sm:w-auto sm:px-2.5 rounded-lg glass-panel hover:bg-slate-700/80 text-emerald-300 text-xs sm:text-sm font-medium flex items-center justify-center gap-1">🧩<span class="hidden md:inline">Cờ thế</span></button>
+        <button id="btnLabelStyle" type="button" title="Chữ Hán / Chữ Việt" class="w-8 h-8 rounded-lg glass-panel hover:bg-slate-700/80 text-amber-200 text-xs sm:text-sm flex items-center justify-center">🈳</button>
+        <button id="btnTheme" type="button" title="Đổi màu bàn cờ" class="w-8 h-8 rounded-lg glass-panel hover:bg-slate-700/80 text-slate-200 text-xs sm:text-sm flex items-center justify-center">🎨</button>
+        <button id="btnMute" type="button" title="Âm thanh" class="w-8 h-8 rounded-lg glass-panel hover:bg-slate-700/80 text-xs sm:text-sm flex items-center justify-center">🔊</button>
       </div>
     </header>
 
     <!-- Main Layout -->
-    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-4 items-start">
       <!-- Board Column -->
       <section class="lg:col-span-7 flex flex-col items-center w-full">
 
         <!-- Online Room Banner -->
-        <div id="onlineBanner" class="hidden w-full max-w-[540px] rounded-xl bg-emerald-950/70 border border-emerald-500/40 px-3.5 py-2 mb-2 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2 text-xs sm:text-sm">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span class="font-bold text-emerald-200">Phòng: <span id="onlineRoomBadge" class="font-mono text-white">----</span></span>
-            <span id="onlineConnText" class="text-xs text-slate-300">Đang kết nối...</span>
+        <div id="onlineBanner" class="hidden w-full max-w-[540px] rounded-xl bg-emerald-950/75 border border-emerald-500/40 px-3 py-1.5 mb-1.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs">
+            <span id="onlinePingDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="font-bold text-emerald-200">Phòng <span id="onlineRoomBadge" class="font-mono text-white">----</span></span>
+            <span id="onlineConnText" class="text-[11px] text-slate-300 truncate max-w-[130px] sm:max-w-none">Đang kết nối...</span>
           </div>
           <div class="flex items-center gap-1.5">
-            <button id="btnCopyRoomLinkBar" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-semibold">📋 Link mời</button>
-            <button id="btnLeaveOnline" type="button" class="px-2.5 py-1 rounded-lg bg-rose-900/60 hover:bg-rose-800/80 text-rose-200 text-xs font-semibold">Rời phòng</button>
+            <button id="btnCopyRoomLinkBar" type="button" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-[11px] font-semibold">📋 Mời</button>
+            <button id="btnLeaveOnline" type="button" class="px-2 py-1 rounded-lg bg-rose-900/60 hover:bg-rose-800/80 text-rose-200 text-[11px] font-semibold">Rời</button>
           </div>
         </div>
 
         <!-- Puzzle Banner -->
-        <div id="puzzleBanner" class="hidden w-full max-w-[540px] rounded-xl bg-amber-950/60 border border-amber-500/40 px-3.5 py-2 mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div id="puzzleBanner" class="hidden w-full max-w-[540px] rounded-xl bg-amber-950/60 border border-amber-500/40 px-3 py-1.5 mb-1.5 flex items-center justify-between gap-2">
           <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <span id="puzzleTitle" class="text-sm font-bold text-amber-200 truncate"></span>
-              <span id="puzzleBadge" class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold"></span>
+            <div class="flex items-center gap-1.5">
+              <span id="puzzleTitle" class="text-xs sm:text-sm font-bold text-amber-200 truncate"></span>
+              <span id="puzzleBadge" class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold shrink-0"></span>
             </div>
-            <p id="puzzleGoal" class="text-xs text-slate-300"></p>
+            <p id="puzzleGoal" class="text-[11px] text-slate-300 truncate"></p>
           </div>
-          <div class="flex items-center gap-1.5">
-            <button id="btnResetPuzzle" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold">Làm lại</button>
-            <button id="btnExitPuzzle" type="button" class="px-2.5 py-1 rounded-lg bg-rose-900/50 hover:bg-rose-800/70 text-xs font-semibold text-rose-200">Thoát</button>
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="btnResetPuzzle" type="button" class="px-2 py-1 rounded-lg bg-slate-800 text-[11px] font-semibold">Làm lại</button>
+            <button id="btnExitPuzzle" type="button" class="px-2 py-1 rounded-lg bg-rose-900/50 text-[11px] font-semibold text-rose-200">Thoát</button>
           </div>
         </div>
 
         <!-- Top Player Bar -->
-        <div class="w-full max-w-[540px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl glass-panel mb-2">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <div id="topAvatar" class="w-8 h-8 rounded-lg bg-slate-800 border border-slate-600 flex items-center justify-center text-base shrink-0">🤖</div>
+        <div class="w-full max-w-[540px] flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl glass-panel mb-1.5">
+          <div class="flex items-center gap-2 min-w-0">
+            <div id="topAvatar" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-800 border border-slate-600 flex items-center justify-center text-sm sm:text-base shrink-0">🤖</div>
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
-                <span id="topName" class="text-sm font-semibold text-slate-100 truncate">Máy (Đen)</span>
-                <span id="topTurnDot" class="hidden w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span id="topName" class="text-xs sm:text-sm font-semibold text-slate-100 truncate">Máy (Đen)</span>
+                <span id="topTurnDot" class="hidden w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
               </div>
-              <div id="topCaptured" class="flex items-center gap-1 text-xs text-slate-400 min-h-[18px] flex-wrap"></div>
+              <div id="topCaptured" class="flex items-center gap-0.5 text-[11px] text-slate-400 min-h-[16px] flex-wrap"></div>
             </div>
           </div>
-          <div id="topClock" class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-700 font-mono text-sm font-bold text-slate-300 shrink-0 hidden">10:00</div>
+          <div id="topClock" class="px-2 py-0.5 rounded-lg bg-slate-900/90 border border-slate-700 font-mono text-xs sm:text-sm font-bold text-slate-300 shrink-0 hidden">10:00</div>
         </div>
 
         <!-- Eval Bar + Board -->
-        <div class="w-full max-w-[540px] flex items-stretch gap-2">
-          <div id="evalWrap" title="Ưu thế Đỏ / Đen" class="w-5 sm:w-6 rounded-lg overflow-hidden bg-slate-800 border border-slate-700/80 flex flex-col relative shrink-0 select-none">
+        <div class="w-full max-w-[540px] flex items-stretch gap-1.5 sm:gap-2">
+          <div id="evalWrap" title="Ưu thế Đỏ / Đen" class="w-4 sm:w-6 rounded-lg overflow-hidden bg-slate-800 border border-slate-700/80 flex flex-col relative shrink-0 select-none">
             <div id="evalBlack" class="w-full bg-slate-900 eval-fill" style="height: 50%;"></div>
             <div id="evalRed" class="w-full bg-gradient-to-t from-red-600 to-rose-500 flex-1"></div>
-            <span id="evalText" class="absolute inset-x-0 bottom-1 text-[9px] font-bold text-center text-white leading-none">0.0</span>
+            <span id="evalText" class="absolute inset-x-0 bottom-1 text-[8px] sm:text-[9px] font-bold text-center text-white leading-none">0.0</span>
           </div>
           <div id="boardContainer" class="flex-1 rounded-xl overflow-hidden board-frame relative bg-amber-950" style="aspect-ratio: 9 / 10;">
             <canvas id="xiangqiCanvas" tabindex="0" aria-label="Bàn cờ tướng"></canvas>
-            <div id="aiThinking" class="hidden absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-slate-900/90 border border-amber-400/40 text-amber-300 text-xs font-semibold flex items-center gap-1.5 shadow-lg pointer-events-none">
+            <div id="aiThinking" class="hidden absolute top-2 right-2 px-2.5 py-1 rounded-full bg-slate-900/90 border border-amber-400/40 text-amber-300 text-[11px] font-semibold flex items-center gap-1.5 shadow-lg pointer-events-none">
               <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span> Máy đang tính...
             </div>
-            <div id="replayBadge" class="hidden absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-sky-950/90 border border-sky-400/50 text-sky-200 text-xs font-semibold shadow-lg pointer-events-none">
+            <div id="replayBadge" class="hidden absolute top-2 left-2 px-2.5 py-1 rounded-full bg-sky-950/90 border border-sky-400/50 text-sky-200 text-[11px] font-semibold shadow-lg pointer-events-none">
               Xem lại nước <span id="replayStepText">0</span>
             </div>
           </div>
         </div>
 
         <!-- Bottom Player Bar -->
-        <div class="w-full max-w-[540px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl glass-panel mt-2">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <div id="bottomAvatar" class="w-8 h-8 rounded-lg bg-red-600/20 border border-red-400/40 flex items-center justify-center text-base shrink-0">👤</div>
+        <div class="w-full max-w-[540px] flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl glass-panel mt-1.5">
+          <div class="flex items-center gap-2 min-w-0">
+            <div id="bottomAvatar" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-red-600/20 border border-red-400/40 flex items-center justify-center text-sm sm:text-base shrink-0">👤</div>
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
-                <span id="bottomName" class="text-sm font-semibold text-white truncate">Bạn (Đỏ)</span>
-                <span id="bottomTurnDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span id="bottomName" class="text-xs sm:text-sm font-semibold text-white truncate">Bạn (Đỏ)</span>
+                <span id="bottomTurnDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
               </div>
-              <div id="bottomCaptured" class="flex items-center gap-1 text-xs text-slate-400 min-h-[18px] flex-wrap"></div>
+              <div id="bottomCaptured" class="flex items-center gap-0.5 text-[11px] text-slate-400 min-h-[16px] flex-wrap"></div>
             </div>
           </div>
-          <div id="bottomClock" class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-700 font-mono text-sm font-bold text-white shrink-0 hidden">10:00</div>
+          <div id="bottomClock" class="px-2 py-0.5 rounded-lg bg-slate-900/90 border border-slate-700 font-mono text-xs sm:text-sm font-bold text-white shrink-0 hidden">10:00</div>
+        </div>
+
+        <!-- Quick Action Bar (Right below board for 1-hand phone play!) -->
+        <div class="w-full max-w-[540px] grid grid-cols-4 gap-1.5 mt-2">
+          <button id="btnUndo" type="button" class="py-2 rounded-xl glass-panel hover:bg-slate-700/80 active:scale-95 text-xs font-semibold text-slate-100 flex items-center justify-center gap-1 transition disabled:opacity-40 disabled:pointer-events-none">↩️ Lùi</button>
+          <button id="btnHint" type="button" class="py-2 rounded-xl glass-panel hover:bg-slate-700/80 active:scale-95 text-xs font-semibold text-amber-300 flex items-center justify-center gap-1 transition disabled:opacity-40 disabled:pointer-events-none">💡 Gợi ý</button>
+          <button id="btnFlip" type="button" class="py-2 rounded-xl glass-panel hover:bg-slate-700/80 active:scale-95 text-xs font-semibold text-slate-100 flex items-center justify-center gap-1 transition">🔄 Xoay</button>
+          <button id="btnResign" type="button" class="py-2 rounded-xl glass-panel hover:bg-rose-900/50 active:scale-95 text-xs font-semibold text-rose-300 flex items-center justify-center gap-1 transition disabled:opacity-40 disabled:pointer-events-none">🏳️ Thua</button>
         </div>
       </section>
 
       <!-- Sidebar -->
-      <aside class="lg:col-span-5 w-full max-w-[540px] mx-auto lg:max-w-none flex flex-col gap-3">
+      <aside class="lg:col-span-5 w-full max-w-[540px] mx-auto lg:max-w-none flex flex-col gap-2.5 sm:gap-3">
         <!-- Status -->
-        <div class="rounded-xl glass-panel p-3.5 flex items-center justify-between gap-3">
+        <div class="rounded-xl glass-panel p-3 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
             <span id="statusDot" class="w-3 h-3 rounded-full bg-red-500 ring-2 ring-red-300/60 shrink-0"></span>
             <div class="min-w-0">
               <div id="statusTitle" class="text-sm font-bold text-white">Lượt bên Đỏ</div>
-              <div id="statusDetail" class="text-xs text-slate-400 truncate">Chọn quân cờ để đi hoặc kéo thả</div>
+              <div id="statusDetail" class="text-xs text-slate-400 truncate">Chạm hoặc kéo thả quân cờ để đi</div>
             </div>
           </div>
           <span id="moveCounterBadge" class="px-2 py-0.5 rounded-md bg-slate-800 text-xs font-mono text-slate-300 border border-slate-700 shrink-0">Nước 1</span>
@@ -156,76 +168,66 @@ html
             <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">💬 Trò chuyện trực tiếp</span>
             <button id="btnOfferDraw" type="button" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-[11px] font-semibold text-amber-200">🤝 Xin hòa</button>
           </div>
-          <div id="chatMessages" class="h-28 overflow-y-auto custom-scroll p-2.5 space-y-1.5 text-xs">
-            <div class="text-slate-500 text-center">Đã vào phòng! Chúc hai bạn chơi vui vẻ.</div>
-          </div>
+          <div id="chatMessages" class="h-28 overflow-y-auto custom-scroll p-2.5 space-y-1.5 text-xs"></div>
           <div class="px-2 pb-1.5 flex gap-1 overflow-x-auto">
-            <button type="button" data-qchat="👋 Chào bạn!" class="qchat shrink-0 px-2 py-0.5 rounded-full bg-slate-800 hover:bg-slate-700 text-[11px]">👋 Chào!</button>
-            <button type="button" data-qchat="👏 Nước đi hay quá!" class="qchat shrink-0 px-2 py-0.5 rounded-full bg-slate-800 hover:bg-slate-700 text-[11px]">👏 Nước hay</button>
-            <button type="button" data-qchat="😅 Căng thẳng quá!" class="qchat shrink-0 px-2 py-0.5 rounded-full bg-slate-800 hover:bg-slate-700 text-[11px]">😅 Găng quá</button>
-            <button type="button" data-qchat="⚡ Chiếu tướng nè!" class="qchat shrink-0 px-2 py-0.5 rounded-full bg-slate-800 hover:bg-slate-700 text-[11px]">⚡ Chiếu!</button>
+            <button type="button" data-qchat="👋 Chào bạn!" class="qchat shrink-0 px-2.5 py-1 rounded-full bg-slate-800 active:bg-slate-700 text-xs">👋 Chào!</button>
+            <button type="button" data-qchat="👏 Nước đi hay quá!" class="qchat shrink-0 px-2.5 py-1 rounded-full bg-slate-800 active:bg-slate-700 text-xs">👏 Nước hay</button>
+            <button type="button" data-qchat="😅 Căng thẳng quá!" class="qchat shrink-0 px-2.5 py-1 rounded-full bg-slate-800 active:bg-slate-700 text-xs">😅 Găng quá</button>
+            <button type="button" data-qchat="⚡ Chiếu tướng nè!" class="qchat shrink-0 px-2.5 py-1 rounded-full bg-slate-800 active:bg-slate-700 text-xs">⚡ Chiếu!</button>
           </div>
           <form id="chatForm" class="p-2 pt-0 flex gap-1.5">
-            <input id="chatInput" type="text" maxlength="120" placeholder="Nhắn cho đối thủ..." class="flex-1 rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-400" />
-            <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">Gửi</button>
+            <input id="chatInput" type="text" maxlength="120" placeholder="Nhắn cho đối thủ..." class="flex-1 rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-sm text-white focus:outline-none focus:border-emerald-400" />
+            <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">Gửi</button>
           </form>
         </div>
 
-        <!-- Opening & Stats -->
-        <div class="rounded-xl glass-panel px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
-          <div class="truncate text-slate-300">📖 <span id="openingName" class="text-amber-200 font-medium">Khai cuộc: Chưa xác định</span></div>
-          <div id="statsBadge" class="shrink-0 text-[11px] font-mono text-slate-400">0W-0D-0L</div>
-        </div>
-
         <!-- Live AI Difficulty -->
-        <div id="liveDifficultyCard" class="rounded-xl glass-panel p-3 space-y-2">
+        <div id="liveDifficultyCard" class="rounded-xl glass-panel p-2.5 sm:p-3 space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Độ khó của Máy</span>
             <span id="liveDiffDesc" class="text-[11px] font-medium text-amber-300">Phong trào</span>
           </div>
           <div class="grid grid-cols-4 gap-1.5">
             <button type="button" data-live-diff="1" class="live-diff px-1.5 py-1.5 rounded-lg border text-xs font-semibold transition">Dễ</button>
-            <button type="button" data-live-diff="2" class="live-diff px-1.5 py-1.5 rounded-lg border text-[11px] sm:text-xs font-semibold transition whitespace-nowrap">Trung bình</button>
+            <button type="button" data-live-diff="2" class="live-diff px-1 py-1.5 rounded-lg border text-[11px] sm:text-xs font-semibold transition whitespace-nowrap">Trung bình</button>
             <button type="button" data-live-diff="3" class="live-diff px-1.5 py-1.5 rounded-lg border text-xs font-semibold transition">Khó</button>
             <button type="button" data-live-diff="4" class="live-diff px-1.5 py-1.5 rounded-lg border text-xs font-semibold transition">Siêu khó</button>
           </div>
         </div>
 
-        <!-- Action Buttons -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2">
-          <button id="btnUndo" type="button" class="px-3 py-2 rounded-xl glass-panel hover:bg-slate-700/80 active:scale-95 text-xs sm:text-sm font-medium text-slate-100 flex items-center justify-center gap-1.5 transition disabled:opacity-40 disabled:pointer-events-none">↩️ Đi lại</button>
-          <button id="btnHint" type="button" class="px-3 py-2 rounded-xl glass-panel hover:bg-slate-700/80 active:scale-95 text-xs sm:text-sm font-medium text-amber-300 flex items-center justify-center gap-1.5 transition disabled:opacity-40 disabled:pointer-events-none">💡 Gợi ý</button>
-          <button id="btnFlip" type="button" class="px-3 py-2 rounded-xl glass-panel hover:bg-slate-700/80 active:scale-95 text-xs sm:text-sm font-medium text-slate-100 flex items-center justify-center gap-1.5 transition">🔄 Xoay bàn</button>
-          <button id="btnResign" type="button" class="px-3 py-2 rounded-xl glass-panel hover:bg-rose-900/50 hover:border-rose-500/40 active:scale-95 text-xs sm:text-sm font-medium text-rose-300 flex items-center justify-center gap-1.5 transition disabled:opacity-40 disabled:pointer-events-none">🏳️ Đầu hàng</button>
+        <!-- Opening & Stats -->
+        <div class="rounded-xl glass-panel px-3 py-2 flex items-center justify-between gap-2 text-xs">
+          <div class="truncate text-slate-300">📖 <span id="openingName" class="text-amber-200 font-medium">Khai cuộc: Chưa xác định</span></div>
+          <div id="statsBadge" class="shrink-0 text-[11px] font-mono text-slate-400">0W-0D-0L</div>
         </div>
 
         <!-- Move History + Replay -->
         <div class="rounded-xl glass-panel flex flex-col overflow-hidden">
-          <div class="px-3.5 py-2 border-b border-slate-700/60 flex items-center justify-between gap-2">
+          <div class="px-3 py-2 border-b border-slate-700/60 flex items-center justify-between gap-2">
             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Biên bản</h2>
             <div class="flex items-center gap-1">
-              <button id="btnRepFirst" type="button" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs disabled:opacity-35">⏮</button>
-              <button id="btnRepPrev" type="button" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs disabled:opacity-35">◀</button>
-              <button id="btnRepNext" type="button" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs disabled:opacity-35">▶</button>
-              <button id="btnRepLast" type="button" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs disabled:opacity-35">⏭</button>
-              <button id="btnCopyHistory" type="button" class="ml-1 text-xs text-amber-400 hover:text-amber-300 font-medium">Chép</button>
+              <button id="btnRepFirst" type="button" class="px-1.5 py-0.5 rounded bg-slate-800 text-xs disabled:opacity-35">⏮</button>
+              <button id="btnRepPrev" type="button" class="px-1.5 py-0.5 rounded bg-slate-800 text-xs disabled:opacity-35">◀</button>
+              <button id="btnRepNext" type="button" class="px-1.5 py-0.5 rounded bg-slate-800 text-xs disabled:opacity-35">▶</button>
+              <button id="btnRepLast" type="button" class="px-1.5 py-0.5 rounded bg-slate-800 text-xs disabled:opacity-35">⏭</button>
+              <button id="btnCopyHistory" type="button" class="ml-1 text-xs text-amber-400 font-medium">Chép</button>
             </div>
           </div>
           <div id="replayActionBar" class="hidden px-3 py-1.5 bg-sky-950/70 border-b border-sky-500/30 flex items-center justify-between gap-2 text-xs">
             <span class="text-sky-200">Đang xem lại</span>
             <div class="flex items-center gap-1.5">
-              <button id="btnBranchHere" type="button" class="px-2 py-0.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold">Đi tiếp từ đây</button>
-              <button id="btnReturnLive" type="button" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-white font-medium">Hiện tại</button>
+              <button id="btnBranchHere" type="button" class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-semibold">Đi tiếp từ đây</button>
+              <button id="btnReturnLive" type="button" class="px-2 py-0.5 rounded bg-slate-700 text-white font-medium">Hiện tại</button>
             </div>
           </div>
-          <div id="moveHistoryList" class="h-40 sm:h-48 overflow-y-auto custom-scroll p-2 text-xs sm:text-sm font-mono">
+          <div id="moveHistoryList" class="h-36 sm:h-48 overflow-y-auto custom-scroll p-2 text-xs sm:text-sm font-mono">
             <div class="h-full flex items-center justify-center text-slate-500 text-xs font-sans">Chưa có nước đi nào. Bên Đỏ đi trước!</div>
           </div>
         </div>
 
-        <!-- Coords Toggle -->
-        <div class="rounded-xl bg-slate-900/60 border border-slate-800 px-3.5 py-2 text-[11px] text-slate-400 flex items-center justify-between gap-2">
-          <span>Mẹo: Bấm "Chơi với bạn" để tạo phòng & gửi link Zalo</span>
+        <!-- Tools Footer -->
+        <div class="rounded-xl bg-slate-900/60 border border-slate-800 px-3 py-2 text-xs text-slate-400 flex items-center justify-between gap-2">
+          <button id="btnFEN" type="button" class="text-sky-300 hover:text-sky-200 font-medium">⚙️ Nhập/Xuất FEN</button>
           <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-300 shrink-0">
             <input id="chkCoords" type="checkbox" checked class="accent-amber-500 rounded" />
             <span>Tọa độ 1–9</span>
@@ -235,36 +237,37 @@ html
     </main>
   </div>
 
-  <!-- Modal: Online Multiplayer -->
-  <div id="modalOnline" class="fixed inset-0 z-40 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-emerald-500/40 shadow-2xl p-5 space-y-4">
+  <!-- Modal: Online Multiplayer (MQTT WebSocket) -->
+  <div id="modalOnline" class="fixed inset-0 z-40 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-emerald-500/40 shadow-2xl p-4 sm:p-5 space-y-3.5">
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-lg font-bold text-white">🌐 Chơi Online với bạn bè</h2>
-          <p class="text-xs text-slate-400">Kết nối trực tiếp qua link hoặc mã phòng 4 ký tự</p>
+          <h2 class="text-base sm:text-lg font-bold text-white">🌐 Chơi Online với bạn bè</h2>
+          <p class="text-xs text-slate-400">Kết nối siêu tốc qua 4G / Wi-Fi / Zalo</p>
         </div>
         <button id="btnCloseOnline" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">✕</button>
       </div>
       <div>
         <label class="block text-xs font-semibold text-slate-400 mb-1">Tên hiển thị của bạn</label>
-        <input id="inpNick" type="text" maxlength="20" placeholder="Ví dụ: Kỳ thủ Minh" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-400" />
+        <input id="inpNick" type="text" maxlength="20" placeholder="Ví dụ: Kỳ thủ Minh" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white focus:outline-none focus:border-emerald-400" />
       </div>
       <div class="grid grid-cols-2 gap-2">
         <button id="tabCreateRoom" type="button" class="py-2 rounded-xl border text-xs sm:text-sm font-bold transition bg-emerald-500/20 border-emerald-400 text-emerald-200">🏠 Tạo phòng mới</button>
         <button id="tabJoinRoom" type="button" class="py-2 rounded-xl border text-xs sm:text-sm font-bold transition bg-slate-800 border-slate-700 text-slate-300">🔑 Vào bằng mã</button>
       </div>
+
       <div id="paneCreateRoom" class="space-y-3">
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="block text-[11px] font-semibold text-slate-400 mb-1">Bạn cầm quân</label>
-            <select id="selHostSide" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white">
+            <select id="selHostSide" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-white">
               <option value="r">🔴 Đỏ (Đi trước)</option>
               <option value="b">⚫ Đen (Đi sau)</option>
             </select>
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-400 mb-1">Thời gian</label>
-            <select id="selHostTime" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white">
+            <select id="selHostTime" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-white">
               <option value="0">Tự do</option>
               <option value="300">5 phút</option>
               <option value="600" selected>10 phút</option>
@@ -272,35 +275,35 @@ html
             </select>
           </div>
         </div>
-        <button id="btnHostCreate" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition shadow-lg shadow-emerald-500/20">Tạo phòng & Lấy link mời</button>
+        <button id="btnHostCreate" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-bold text-sm transition shadow-lg shadow-emerald-500/20">Tạo phòng & Lấy link mời</button>
         <div id="hostWaitingBox" class="hidden rounded-xl bg-slate-950 border border-emerald-500/40 p-3.5 space-y-2.5 text-center">
-          <div class="text-xs text-slate-400">Mã phòng của bạn (gửi cho bạn bè):</div>
+          <div class="text-xs text-slate-400">Mã phòng của bạn (giữ nguyên màn hình này chờ bạn bè):</div>
           <div id="hostCodeDisplay" class="text-3xl font-black font-mono tracking-[0.25em] text-emerald-300">----</div>
           <div class="grid grid-cols-2 gap-2">
-            <button id="btnCopyInviteLink" type="button" class="py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-bold">📋 Chép link mời</button>
-            <button id="btnNativeShare" type="button" class="py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">📤 Chia sẻ Zalo...</button>
+            <button id="btnCopyInviteLink" type="button" class="py-2 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-bold">📋 Chép link mời</button>
+            <button id="btnNativeShare" type="button" class="py-2 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold">📤 Chia sẻ Zalo...</button>
           </div>
-          <p id="hostWaitStatus" class="text-xs text-amber-300 animate-pulse">⏳ Đang chờ bạn bè vào phòng...</p>
-          <p id="localFileWarn" class="hidden text-[11px] text-slate-400 leading-snug">Lưu ý: Bạn đang mở file offline. Hãy đưa lên GitHub Pages để có link HTTPS gửi qua Zalo.</p>
+          <p id="hostWaitStatus" class="text-xs text-amber-300">⏳ Đang kết nối máy chủ...</p>
         </div>
       </div>
+
       <div id="paneJoinRoom" class="hidden space-y-3">
         <div>
           <label class="block text-xs font-semibold text-slate-400 mb-1">Nhập mã phòng 4 ký tự</label>
-          <input id="inpJoinCode" type="text" maxlength="8" placeholder="Ví dụ: K7M4" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-center text-xl font-mono font-bold uppercase tracking-[0.25em] text-amber-300 focus:outline-none focus:border-emerald-400" />
+          <input id="inpJoinCode" type="text" maxlength="8" autocomplete="off" placeholder="Ví dụ: E7K4" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-center text-xl font-mono font-bold uppercase tracking-[0.25em] text-amber-300 focus:outline-none focus:border-emerald-400" />
         </div>
-        <button id="btnJoinConnect" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">Vào phòng & Đấu ngay</button>
-        <p id="joinStatus" class="hidden text-xs text-center text-amber-300"></p>
+        <button id="btnJoinConnect" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-bold text-sm transition">Vào phòng & Đấu ngay</button>
+        <p id="joinStatus" class="hidden text-xs text-center text-amber-300 leading-relaxed"></p>
       </div>
     </div>
   </div>
 
-  <!-- Modal: New Game (Offline / AI) -->
-  <div id="modalNewGame" class="fixed inset-0 z-40 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700/80 shadow-2xl p-5 space-y-4">
+  <!-- Modal: New Game -->
+  <div id="modalNewGame" class="fixed inset-0 z-40 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700/80 shadow-2xl p-4 sm:p-5 space-y-3.5">
       <div class="flex items-center justify-between">
-        <h2 class="text-lg font-bold text-white">Ván đấu Offline / Đấu Máy</h2>
-        <button id="btnCloseNewGame" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">✕</button>
+        <h2 class="text-base sm:text-lg font-bold text-white">Ván đấu Offline / Đấu Máy</h2>
+        <button id="btnCloseNewGame" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 flex items-center justify-center">✕</button>
       </div>
       <div class="grid grid-cols-2 gap-2">
         <button type="button" data-mode="pve" class="opt-mode px-3 py-2 rounded-xl border text-sm font-semibold">🤖 Đấu với Máy</button>
@@ -309,7 +312,7 @@ html
       <div id="pveOptions" class="space-y-3">
         <div class="grid grid-cols-4 gap-1.5">
           <button type="button" data-diff="1" class="opt-diff px-1.5 py-2 rounded-xl border text-xs font-semibold">Dễ</button>
-          <button type="button" data-diff="2" class="opt-diff px-1.5 py-2 rounded-xl border text-[11px] font-semibold">Trung bình</button>
+          <button type="button" data-diff="2" class="opt-diff px-1 py-2 rounded-xl border text-[11px] font-semibold">Trung bình</button>
           <button type="button" data-diff="3" class="opt-diff px-1.5 py-2 rounded-xl border text-xs font-semibold">Khó</button>
           <button type="button" data-diff="4" class="opt-diff px-1.5 py-2 rounded-xl border text-xs font-semibold">Siêu khó</button>
         </div>
@@ -337,48 +340,48 @@ html
   </div>
 
   <!-- Modal: Puzzles -->
-  <div id="modalPuzzles" class="fixed inset-0 z-40 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700/80 shadow-2xl p-5 space-y-4">
+  <div id="modalPuzzles" class="fixed inset-0 z-40 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700/80 shadow-2xl p-4 sm:p-5 space-y-3.5">
       <div class="flex items-center justify-between">
-        <h2 class="text-lg font-bold text-white">🧩 Thử thách Cờ Thế</h2>
-        <button id="btnClosePuzzles" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">✕</button>
+        <h2 class="text-base sm:text-lg font-bold text-white">🧩 Thử thách Cờ Thế</h2>
+        <button id="btnClosePuzzles" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 flex items-center justify-center">✕</button>
       </div>
       <div id="puzzleList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[65vh] overflow-y-auto custom-scroll pr-1"></div>
     </div>
   </div>
 
   <!-- Modal: FEN -->
-  <div id="modalFEN" class="fixed inset-0 z-40 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700/80 shadow-2xl p-5 space-y-4">
+  <div id="modalFEN" class="fixed inset-0 z-40 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700/80 shadow-2xl p-4 sm:p-5 space-y-3.5">
       <div class="flex items-center justify-between">
-        <h2 class="text-lg font-bold text-white">⚙️ Mã thế cờ (FEN)</h2>
-        <button id="btnCloseFEN" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">✕</button>
+        <h2 class="text-base sm:text-lg font-bold text-white">⚙️ Mã thế cờ (FEN)</h2>
+        <button id="btnCloseFEN" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 flex items-center justify-center">✕</button>
       </div>
       <textarea id="fenInput" rows="3" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-xs font-mono text-amber-200 focus:outline-none focus:border-amber-400"></textarea>
       <p id="fenError" class="hidden text-xs text-rose-400"></p>
       <div class="grid grid-cols-3 gap-2">
-        <button id="btnCopyFEN" type="button" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold">Sao chép</button>
-        <button id="btnResetFEN" type="button" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold">Bàn gốc</button>
-        <button id="btnLoadFEN" type="button" class="py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-slate-950">Nạp FEN</button>
+        <button id="btnCopyFEN" type="button" class="py-2 rounded-xl bg-slate-800 text-xs font-semibold">Sao chép</button>
+        <button id="btnResetFEN" type="button" class="py-2 rounded-xl bg-slate-800 text-xs font-semibold">Bàn gốc</button>
+        <button id="btnLoadFEN" type="button" class="py-2 rounded-xl bg-amber-500 text-xs font-bold text-slate-950">Nạp FEN</button>
       </div>
     </div>
   </div>
 
   <!-- Modal: Game Over -->
-  <div id="modalGameOver" class="fixed inset-0 z-40 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-6 text-center space-y-4">
+  <div id="modalGameOver" class="fixed inset-0 z-40 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-5 text-center space-y-3.5">
       <div id="gameOverIcon" class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-3xl">🏆</div>
       <div>
         <h2 id="gameOverTitle" class="text-xl font-extrabold text-white">Chiếu bí!</h2>
         <p id="gameOverReason" class="text-sm text-slate-300 mt-1">Bên Đỏ giành chiến thắng</p>
       </div>
-      <div class="rounded-xl bg-slate-800/70 px-4 py-2.5 text-xs text-slate-400 flex justify-around">
+      <div class="rounded-xl bg-slate-800/70 px-4 py-2 text-xs text-slate-400 flex justify-around">
         <span>Số nước: <strong id="statMoves" class="text-slate-100">0</strong></span>
         <span>Kết quả: <strong id="statResult" class="text-amber-300">1 - 0</strong></span>
       </div>
       <div class="grid grid-cols-2 gap-2.5 pt-1">
-        <button id="btnReviewBoard" type="button" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm">Xem lại</button>
-        <button id="btnPlayAgain" type="button" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm">Chơi tiếp</button>
+        <button id="btnReviewBoard" type="button" class="py-2.5 rounded-xl bg-slate-800 text-slate-200 font-semibold text-sm">Xem lại</button>
+        <button id="btnPlayAgain" type="button" class="py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-sm">Chơi tiếp</button>
       </div>
     </div>
   </div>
@@ -420,9 +423,7 @@ html
 
         function findGeneral(b, col) {
           for (let r = (col === 'r' ? 7 : 0); r <= (col === 'r' ? 9 : 2); r++) {
-            for (let c = 3; c <= 5; c++) {
-              if (b[r][c] && b[r][c].color === col && b[r][c].type === 'K') return { r, c };
-            }
+            for (let c = 3; c <= 5; c++) if (b[r][c]?.color === col && b[r][c]?.type === 'K') return { r, c };
           }
           return null;
         }
@@ -448,8 +449,7 @@ html
             }
           }
           for (const [dr, dc] of [[-2,-1],[-2,1],[2,-1],[2,1],[-1,-2],[1,-2],[-1,2],[1,2]]) {
-            const hr = k.r + dr, hc = k.c + dc;
-            if (!inB(hr, hc)) continue;
+            const hr = k.r + dr, hc = k.c + dc; if (!inB(hr, hc)) continue;
             const p = b[hr][hc];
             if (p && p.color === e && p.type === 'H') {
               const lr = hr + (Math.abs(dr) === 2 ? (dr > 0 ? -1 : 1) : 0);
@@ -459,20 +459,14 @@ html
           }
           const fr = e === 'b' ? k.r - 1 : k.r + 1;
           if (inB(fr, k.c) && b[fr][k.c]?.color === e && b[fr][k.c]?.type === 'P') return true;
-          for (const dc of [-1, 1]) {
-            if (inB(k.r, k.c + dc) && b[k.r][k.c + dc]?.color === e && b[k.r][k.c + dc]?.type === 'P') return true;
-          }
+          for (const dc of [-1, 1]) if (inB(k.r, k.c + dc) && b[k.r][k.c + dc]?.color === e && b[k.r][k.c + dc]?.type === 'P') return true;
           return false;
         }
 
         function genPseudo(b, r, c) {
           const p = b[r][c]; if (!p) return [];
           const m = [], col = p.color, e = opp(col);
-          const add = (nr, nc) => {
-            if (inB(nr, nc) && (!b[nr][nc] || b[nr][nc].color === e)) {
-              m.push({ from:{r,c}, to:{r:nr,c:nc}, capture:b[nr][nc]||null });
-            }
-          };
+          const add = (nr, nc) => { if (inB(nr, nc) && (!b[nr][nc] || b[nr][nc].color === e)) m.push({ from:{r,c}, to:{r:nr,c:nc}, capture:b[nr][nc]||null }); };
 
           if (p.type === 'K') {
             for (const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]) { if (inPal(r+dr, c+dc, col)) add(r+dr, c+dc); }
@@ -502,13 +496,8 @@ html
               let nr = r+dr, nc = c+dc, j = false;
               while (inB(nr,nc)) {
                 const t = b[nr][nc];
-                if (!j) {
-                  if (!t) m.push({ from:{r,c}, to:{r:nr,c:nc}, capture:null });
-                  else j = true;
-                } else if (t) {
-                  if (t.color === e) m.push({ from:{r,c}, to:{r:nr,c:nc}, capture:t });
-                  break;
-                }
+                if (!j) { if (!t) m.push({ from:{r,c}, to:{r:nr,c:nc}, capture:null }); else j = true; }
+                else if (t) { if (t.color === e) m.push({ from:{r,c}, to:{r:nr,c:nc}, capture:t }); break; }
                 nr += dr; nc += dc;
               }
             }
@@ -545,8 +534,7 @@ html
         }
 
         function positionKey(st) {
-          let s = '';
-          for (let r = 0; r < 10; r++) for (let c = 0; c < 9; c++) { const p = st.board[r][c]; s += p ? (p.color + p.type) : '.'; }
+          let s = ''; for (let r = 0; r < 10; r++) for (let c = 0; c < 9; c++) { const p = st.board[r][c]; s += p ? (p.color + p.type) : '.'; }
           return s + '|' + st.turn;
         }
 
@@ -710,7 +698,6 @@ html
 
       const Engine = initXiangqiEngine();
 
-      // Web Worker AI
       const AIWorker = (() => {
         let w = null, rid = 0; const pend = new Map();
         try {
@@ -779,7 +766,7 @@ html
       }
 
       // =========================================================================
-      // 3. CORE STATE & ONLINE (PEERJS) STATE
+      // 3. STATE & MQTT WEBSOCKET MULTIPLAYER
       // =========================================================================
       let initialCustomState = null, gameState = Engine.createInitialState(), legalMoves = Engine.generateLegalMoves(gameState);
       let history = [], positionCounts = {}, viewIndex = null;
@@ -789,11 +776,19 @@ html
       let themeIdx = 0, useHanzi = true, showCoords = true, flipped = false;
       let gameOver = false, aiBusy = false, aiToken = 0;
       let selectedSq = null, selectedMoves = [], lastMove = null, hintMove = null;
-      let cursorSq = { r:7, c:4 }, cursorActive = false, dragState = null, animState = null, rafId = null;
+      let dragState = null, animState = null, rafId = null;
       let clocks = { r:0, b:0 }, clockIntervalId = null, stats = { w:0, d:0, l:0 }, solvedPuzzles = {};
 
-      const PEER_PREFIX = 'cotuong26-';
-      let net = { peer: null, conn: null, roomCode: '', isHost: false, myName: 'Bạn', oppName: 'Đối thủ', connected: false };
+      // MQTT Dual-Broker Multiplayer (Zero NAT/WebRTC hang!)
+      const BROKERS = {
+        E: 'wss://broker.emqx.io:8084/mqtt',
+        H: 'wss://broker.hivemq.com:8884/mqtt'
+      };
+      let net = {
+        client: null, topic: '', roomCode: '', uid: 'u' + Math.random().toString(36).slice(2, 10),
+        isHost: false, myName: 'Bạn', oppName: 'Đối thủ', oppUid: '', connected: false,
+        joinTimer: null, connectTimer: null, hostSide: 'r', hostTime: 600
+      };
 
       const canvas = document.getElementById('xiangqiCanvas'), ctx = canvas.getContext('2d');
       const boardContainer = document.getElementById('boardContainer'), toastEl = document.getElementById('toast'), aiThinkingEl = document.getElementById('aiThinking');
@@ -801,11 +796,11 @@ html
 
       function showToast(msg) {
         toastEl.textContent = msg; toastEl.classList.remove('hidden','toast-enter'); void toastEl.offsetWidth; toastEl.classList.add('toast-enter');
-        clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2400);
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2500);
       }
 
       // =========================================================================
-      // 4. CANVAS RENDERING
+      // 4. CANVAS RENDERING (Mobile Touch Optimized)
       // =========================================================================
       const isReviewing = () => viewIndex !== null && viewIndex < history.length;
       const getDispState = () => (viewIndex === null || viewIndex >= history.length) ? gameState : history[viewIndex].stateBefore;
@@ -816,7 +811,7 @@ html
         canvasW = Math.max(250, Math.floor(rect.width)); canvasH = Math.round(canvasW * 10 / 9); dpr = window.devicePixelRatio || 1;
         canvas.width = Math.round(canvasW * dpr); canvas.height = Math.round(canvasH * dpr);
         canvas.style.width = canvasW + 'px'; canvas.style.height = canvasH + 'px';
-        cell = showCoords ? Math.min(canvasW / 9.4, canvasH / 11.15) : Math.min(canvasW / 9.2, canvasH / 10.2);
+        cell = showCoords ? Math.min(canvasW / 9.35, canvasH / 11.15) : Math.min(canvasW / 9.2, canvasH / 10.2);
         padX = (canvasW - cell * 8) / 2; padY = (canvasH - cell * 9) / 2;
         drawBoard();
       }
@@ -824,13 +819,13 @@ html
       const b2s = (r, c) => ({ x: padX + (flipped ? 8 - c : c) * cell, y: padY + (flipped ? 9 - r : r) * cell });
       function s2b(x, y) {
         const sc = Math.round((x - padX) / cell), sr = Math.round((y - padY) / cell);
-        if (sc < 0 || sc > 8 || sr < 0 || sr > 9 || Math.hypot(x - (padX + sc * cell), y - (padY + sr * cell)) > cell * 0.49) return null;
+        if (sc < 0 || sc > 8 || sr < 0 || sr > 9 || Math.hypot(x - (padX + sc * cell), y - (padY + sr * cell)) > cell * 0.54) return null;
         return { r: flipped ? 9 - sr : sr, c: flipped ? 8 - sc : sc };
       }
 
       function drawPiece(piece, cx, cy, rad, elev) {
         const t = THEMES[themeIdx]; ctx.save();
-        ctx.shadowColor = elev ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.35)'; ctx.shadowBlur = elev ? 14 : 5; ctx.shadowOffsetY = elev ? 7 : 2.5;
+        ctx.shadowColor = elev ? 'rgba(0,0,0,0.52)' : 'rgba(0,0,0,0.35)'; ctx.shadowBlur = elev ? 16 : 5; ctx.shadowOffsetY = elev ? 8 : 2.5;
         const g = ctx.createRadialGradient(cx - rad*0.28, cy - rad*0.28, rad*0.12, cx, cy, rad);
         g.addColorStop(0,'#fff'); g.addColorStop(0.75,t.pBg); g.addColorStop(1,t.pRim);
         ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI*2); ctx.fillStyle = g; ctx.fill();
@@ -897,7 +892,6 @@ html
             ctx.fillStyle = g; ctx.beginPath(); ctx.arc(kp.x, kp.y, pr*1.35, 0, Math.PI*2); ctx.fill();
           }
         }
-        if (!rev && cursorActive) { const cp = b2s(cursorSq.r, cursorSq.c); drawBrk(cp.x, cp.y, '#38bdf8', pr); }
         if (!rev && selectedSq) { const sp = b2s(selectedSq.r, selectedSq.c); drawBrk(sp.x, sp.y, '#10b981', pr*1.05); }
 
         for (let r = 0; r < 10; r++) for (let c = 0; c < 9; c++) {
@@ -910,8 +904,8 @@ html
         if (!rev && selectedSq && selectedMoves.length) {
           for (const mv of selectedMoves) {
             const mp = b2s(mv.to.r, mv.to.c); ctx.save();
-            if (mv.capture) { ctx.strokeStyle='rgba(16,185,129,0.92)'; ctx.lineWidth=Math.max(3,cell*0.08); ctx.beginPath(); ctx.arc(mp.x,mp.y,pr*1.04,0,Math.PI*2); ctx.stroke(); }
-            else { ctx.fillStyle='rgba(16,185,129,0.85)'; ctx.beginPath(); ctx.arc(mp.x,mp.y,cell*0.14,0,Math.PI*2); ctx.fill(); }
+            if (mv.capture) { ctx.strokeStyle='rgba(16,185,129,0.95)'; ctx.lineWidth=Math.max(3,cell*0.085); ctx.beginPath(); ctx.arc(mp.x,mp.y,pr*1.05,0,Math.PI*2); ctx.stroke(); }
+            else { ctx.fillStyle='rgba(16,185,129,0.88)'; ctx.beginPath(); ctx.arc(mp.x,mp.y,cell*0.15,0,Math.PI*2); ctx.fill(); }
             ctx.restore();
           }
         }
@@ -926,7 +920,10 @@ html
           const p1 = b2s(animState.from.r, animState.from.c), p2 = b2s(animState.to.r, animState.to.c);
           drawPiece(animState.piece, p1.x+(p2.x-p1.x)*e, p1.y+(p2.y-p1.y)*e, pr, true);
         }
-        if (!rev && dragState?.moved) drawPiece(dragState.piece, dragState.x, dragState.y, pr*1.08, true);
+        if (!rev && dragState?.moved) {
+          const dy = dragState.isTouch ? -cell * 0.55 : 0;
+          drawPiece(dragState.piece, dragState.x, dragState.y + dy, pr*1.1, true);
+        }
         ctx.restore();
       }
 
@@ -938,11 +935,11 @@ html
       }
 
       // =========================================================================
-      // 5. ONLINE MULTIPLAYER (PEERJS WEBRTC)
+      // 5. RELIABLE MQTT WEBSOCKET MULTIPLAYER
       // =========================================================================
-      function genRoomCode() {
+      function genCode(prefix) {
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-        let s = ''; for (let i = 0; i < 4; i++) s += chars[Math.floor(Math.random()*chars.length)];
+        let s = prefix; for (let i = 0; i < 3; i++) s += chars[Math.floor(Math.random()*chars.length)];
         return s;
       }
 
@@ -954,10 +951,8 @@ html
       function addChatMsg(sender, text, isSelf, isSys = false) {
         const box = document.getElementById('chatMessages');
         const div = document.createElement('div');
-        if (isSys) {
-          div.className = 'text-center text-[11px] text-amber-300/90 italic';
-          div.textContent = text;
-        } else {
+        if (isSys) { div.className = 'text-center text-[11px] text-amber-300/90 italic'; div.textContent = text; }
+        else {
           div.className = isSelf ? 'text-right' : 'text-left';
           const span = document.createElement('span');
           span.className = `inline-block px-2.5 py-1 rounded-xl max-w-[85%] break-words ${isSelf ? 'bg-emerald-600/30 text-emerald-100 border border-emerald-500/30' : 'bg-slate-800 text-slate-100 border border-slate-700'}`;
@@ -967,123 +962,166 @@ html
         box.appendChild(div); box.scrollTop = box.scrollHeight;
       }
 
-      const sendNet = (p) => { if (net.conn && net.conn.open) net.conn.send(p); };
+      function sendNet(payload) {
+        if (!net.client || !net.client.connected || !net.topic) return;
+        net.client.publish(net.topic, JSON.stringify({ ...payload, from: net.uid }), { qos: 1 });
+      }
 
       function cleanupOnline(silent = false) {
-        if (net.conn) { try { net.conn.close(); } catch (_) {} net.conn = null; }
-        if (net.peer) { try { net.peer.destroy(); } catch (_) {} net.peer = null; }
-        net.connected = false; net.roomCode = '';
+        clearInterval(net.joinTimer); clearTimeout(net.connectTimer);
+        if (net.client) {
+          try { if (net.connected && net.topic) sendNet({ type: 'leave' }); net.client.end(true); } catch (_) {}
+          net.client = null;
+        }
+        net.connected = false; net.roomCode = ''; net.topic = ''; net.oppUid = '';
         document.getElementById('hostWaitingBox').classList.add('hidden');
         document.getElementById('joinStatus').classList.add('hidden');
         if (!silent && config.mode === 'online') {
           startNewGame({ mode:'pve', difficulty:2, playerSide:'r', timeControl:0, increment:0, puzzleId:null });
-          showToast('Đã rời phòng chơi Online');
+          showToast('Đã rời phòng Online');
         }
       }
 
-      function wireConnection(conn) {
-        net.conn = conn;
-        conn.on('open', () => {
-          net.connected = true;
+      function handleNetData(data) {
+        if (!data || !data.type || data.from === net.uid) return;
+
+        if (data.type === 'join_req' && net.isHost) {
+          if (net.connected && net.oppUid !== data.from) return;
+          net.connected = true; net.oppUid = data.from; net.oppName = data.guestName || 'Khách';
+          sendNet({ type: 'join_ack', to: data.from, hostName: net.myName, hostSide: net.hostSide, timeControl: net.hostTime });
           document.getElementById('modalOnline').classList.add('hidden');
           document.getElementById('chatMessages').innerHTML = '';
-          addChatMsg('', `Kết nối thành công! Phòng ${net.roomCode}`, false, true);
-          if (net.isHost) {
-            const side = document.getElementById('selHostSide').value;
-            const tc = Number(document.getElementById('selHostTime').value) || 0;
-            sendNet({ type: 'init', hostName: net.myName, hostSide: side, timeControl: tc });
-            startNewGame({ mode:'online', difficulty:2, playerSide: side, timeControl: tc, increment: 0, puzzleId: null });
-          }
-          updateUI();
-        });
-
-        conn.on('data', (data) => {
-          if (!data || !data.type) return;
-          if (data.type === 'init') {
-            net.oppName = data.hostName || 'Chủ phòng';
-            const mySide = data.hostSide === 'r' ? 'b' : 'r';
-            sendNet({ type: 'hello', guestName: net.myName });
-            startNewGame({ mode:'online', difficulty:2, playerSide: mySide, timeControl: data.timeControl || 0, increment: 0, puzzleId: null });
-            showToast(`Đã vào phòng đấu với ${net.oppName}!`);
-          } else if (data.type === 'hello') {
-            net.oppName = data.guestName || 'Khách';
-            showToast(`${net.oppName} đã vào phòng! Trận đấu bắt đầu!`);
-            updateUI();
-          } else if (data.type === 'move') {
-            if (data.clocks) clocks = data.clocks;
-            const match = legalMoves.find(m => m.from.r===data.move.from.r && m.from.c===data.move.from.c && m.to.r===data.move.to.r && m.to.c===data.move.to.c);
-            if (match) executeMove(match, false, true);
-          } else if (data.type === 'chat') {
-            Sound.msg(); addChatMsg(net.oppName, data.text, false); showToast(`💬 ${net.oppName}: ${data.text}`);
-          } else if (data.type === 'resign') {
-            const winner = config.playerSide;
-            endGame('Đối thủ đầu hàng! 🏆', `${net.oppName} đã nhận thua`, winner==='r'?'1 - 0':'0 - 1', '🏆', true);
-          } else if (data.type === 'draw_offer') {
-            if (!gameOver && confirm(`${net.oppName} muốn xin hòa ván này. Bạn có đồng ý không?`)) {
-              sendNet({ type: 'draw_accept' });
-              endGame('Hòa cờ! 🤝', 'Hai bên đồng ý hòa', '½ - ½', '🤝', false);
-            } else sendNet({ type: 'draw_decline' });
-          } else if (data.type === 'draw_accept') {
-            endGame('Hòa cờ! 🤝', `${net.oppName} đã đồng ý hòa`, '½ - ½', '🤝', false);
-          } else if (data.type === 'draw_decline') {
-            showToast(`${net.oppName} từ chối xin hòa — tiếp tục đánh!`);
-          } else if (data.type === 'rematch') {
-            document.getElementById('modalGameOver').classList.add('hidden');
-            startNewGame({ ...config, playerSide: config.playerSide === 'r' ? 'b' : 'r' });
-            addChatMsg('', 'Bắt đầu ván tái đấu (đã đổi màu quân)!', false, true);
-            showToast('🔄 Bắt đầu ván tái đấu!');
-          }
-        });
-
-        conn.on('close', () => {
+          addChatMsg('', `${net.oppName} đã vào phòng! Trận đấu bắt đầu!`, false, true);
+          startNewGame({ mode:'online', difficulty:2, playerSide: net.hostSide, timeControl: net.hostTime, increment: 0, puzzleId: null });
+          showToast(`🎉 ${net.oppName} đã vào phòng!`);
+        } else if (data.type === 'join_ack' && !net.isHost && data.to === net.uid) {
+          if (net.connected) return;
+          clearInterval(net.joinTimer); clearTimeout(net.connectTimer);
+          net.connected = true; net.oppUid = data.from; net.oppName = data.hostName || 'Chủ phòng';
+          const mySide = data.hostSide === 'r' ? 'b' : 'r';
+          document.getElementById('modalOnline').classList.add('hidden');
+          document.getElementById('chatMessages').innerHTML = '';
+          addChatMsg('', `Đã kết nối với ${net.oppName}!`, false, true);
+          startNewGame({ mode:'online', difficulty:2, playerSide: mySide, timeControl: data.timeControl || 0, increment: 0, puzzleId: null });
+          showToast(`🎉 Đã vào phòng đấu với ${net.oppName}!`);
+        } else if (data.type === 'move' && net.connected) {
+          if (data.ply !== history.length + 1) return; // Deduplicate QoS 1
+          if (data.clocks) clocks = data.clocks;
+          const match = legalMoves.find(m => m.from.r===data.move.from.r && m.from.c===data.move.from.c && m.to.r===data.move.to.r && m.to.c===data.move.to.c);
+          if (match) executeMove(match, false, true);
+        } else if (data.type === 'chat' && net.connected) {
+          Sound.msg(); addChatMsg(net.oppName, data.text, false); showToast(`💬 ${net.oppName}: ${data.text}`);
+        } else if (data.type === 'resign' && net.connected && !gameOver) {
+          endGame('Đối thủ đầu hàng! 🏆', `${net.oppName} đã nhận thua`, config.playerSide==='r'?'1 - 0':'0 - 1', '🏆', true);
+        } else if (data.type === 'draw_offer' && net.connected && !gameOver) {
+          if (confirm(`${net.oppName} muốn xin hòa ván này. Bạn đồng ý không?`)) {
+            sendNet({ type: 'draw_accept' }); endGame('Hòa cờ! 🤝', 'Hai bên đồng ý hòa', '½ - ½', '🤝', false);
+          } else sendNet({ type: 'draw_decline' });
+        } else if (data.type === 'draw_accept' && net.connected && !gameOver) {
+          endGame('Hòa cờ! 🤝', `${net.oppName} đã đồng ý hòa`, '½ - ½', '🤝', false);
+        } else if (data.type === 'draw_decline') {
+          showToast(`${net.oppName} từ chối xin hòa — tiếp tục đấu!`);
+        } else if (data.type === 'rematch' && net.connected) {
+          document.getElementById('modalGameOver').classList.add('hidden');
+          startNewGame({ ...config, playerSide: config.playerSide === 'r' ? 'b' : 'r' });
+          addChatMsg('', 'Bắt đầu ván tái đấu (đã đổi bên)!', false, true);
+          showToast('🔄 Bắt đầu ván tái đấu!');
+        } else if (data.type === 'leave' && net.connected) {
           net.connected = false;
-          if (config.mode === 'online') { addChatMsg('', `${net.oppName} đã ngắt kết nối.`, false, true); showToast(`⚠️ ${net.oppName} đã rời phòng`); updateUI(); }
+          addChatMsg('', `${net.oppName} đã rời phòng.`, false, true);
+          showToast(`⚠️ ${net.oppName} đã rời phòng`);
+          updateUI();
+        }
+      }
+
+      function connectBroker(brokerKey, code, onReady, onFail) {
+        if (typeof mqtt === 'undefined') { onFail('Không tải được thư viện kết nối mạng!'); return; }
+        const url = BROKERS[brokerKey] || BROKERS.E;
+        const topic = `cotuong-vn-26/room/${code}`;
+        let opened = false;
+        const client = mqtt.connect(url, {
+          clientId: 'ct_' + net.uid + '_' + Math.floor(Math.random()*9999),
+          clean: true, connectTimeout: 4500, reconnectPeriod: 2000, keepalive: 30,
+          will: { topic, payload: JSON.stringify({ type:'leave', from: net.uid }), qos: 1, retain: false }
+        });
+        net.client = client; net.topic = topic;
+
+        net.connectTimer = setTimeout(() => {
+          if (!opened) { try { client.end(true); } catch(_){} onFail('Quá thời gian kết nối máy chủ.'); }
+        }, 5000);
+
+        client.on('connect', () => {
+          if (opened) { client.subscribe(topic, { qos: 1 }); return; }
+          opened = true; clearTimeout(net.connectTimer);
+          client.subscribe(topic, { qos: 1 }, (err) => {
+            if (err) onFail('Lỗi đăng ký phòng.'); else onReady();
+          });
+        });
+
+        client.on('message', (_t, payload) => {
+          try { handleNetData(JSON.parse(payload.toString())); } catch (_) {}
+        });
+
+        client.on('error', () => {
+          if (!opened) { clearTimeout(net.connectTimer); try { client.end(true); } catch(_){} onFail('Không thể kết nối máy chủ.'); }
         });
       }
 
-      function hostCreateRoom() {
-        if (typeof Peer === 'undefined') { showToast('Lỗi tải thư viện mạng (PeerJS)!'); return; }
+      function hostCreateRoom(brokerKey = 'E') {
         cleanupOnline(true);
         net.myName = (document.getElementById('inpNick').value.trim() || 'Chủ phòng').slice(0, 20);
         try { localStorage.setItem('xiangqi_nick', net.myName); } catch (_) {}
-        net.isHost = true; net.roomCode = genRoomCode();
+        net.isHost = true;
+        net.hostSide = document.getElementById('selHostSide').value;
+        net.hostTime = Number(document.getElementById('selHostTime').value) || 0;
+        net.roomCode = genCode(brokerKey);
+
         document.getElementById('hostCodeDisplay').textContent = net.roomCode;
         document.getElementById('hostWaitingBox').classList.remove('hidden');
-        document.getElementById('localFileWarn').classList.toggle('hidden', location.protocol !== 'file:');
-        document.getElementById('hostWaitStatus').textContent = '⏳ Đang khởi tạo phòng...';
+        document.getElementById('hostWaitStatus').textContent = '⏳ Đang mở phòng...';
 
-        net.peer = new Peer(PEER_PREFIX + net.roomCode.toLowerCase(), {
-          config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] }
-        });
-        net.peer.on('open', () => { document.getElementById('hostWaitStatus').textContent = '⏳ Đang chờ bạn bè vào phòng...'; });
-        net.peer.on('connection', (conn) => { if (net.conn && net.conn.open) { conn.close(); return; } wireConnection(conn); });
-        net.peer.on('error', (err) => {
-          if (err.type === 'unavailable-id') hostCreateRoom();
-          else document.getElementById('hostWaitStatus').textContent = '⚠️ Lỗi mạng: ' + err.type;
+        connectBroker(brokerKey, net.roomCode, () => {
+          document.getElementById('hostWaitStatus').textContent = '✅ Phòng đã mở! Gửi link hoặc mã cho bạn bè...';
+        }, () => {
+          if (brokerKey === 'E') hostCreateRoom('H'); // Auto-fallback to HiveMQ!
+          else document.getElementById('hostWaitStatus').textContent = '❌ Không thể kết nối mạng. Hãy kiểm tra Wi-Fi/4G và thử lại!';
         });
       }
 
       function guestJoinRoom() {
-        if (typeof Peer === 'undefined') { showToast('Lỗi tải thư viện mạng!'); return; }
         const code = document.getElementById('inpJoinCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
         if (code.length < 4) { showToast('Vui lòng nhập đủ mã phòng 4 ký tự!'); return; }
         cleanupOnline(true);
         net.myName = (document.getElementById('inpNick').value.trim() || 'Khách').slice(0, 20);
         try { localStorage.setItem('xiangqi_nick', net.myName); } catch (_) {}
         net.isHost = false; net.roomCode = code;
+        const brokerKey = code[0] === 'H' ? 'H' : 'E';
         const js = document.getElementById('joinStatus');
-        js.textContent = `⏳ Đang kết nối vào phòng ${code}...`; js.classList.remove('hidden');
+        js.textContent = `⏳ Đang vào phòng ${code}...`; js.classList.remove('hidden');
 
-        net.peer = new Peer(undefined, {
-          config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] }
-        });
-        net.peer.on('open', () => { wireConnection(net.peer.connect(PEER_PREFIX + code.toLowerCase(), { reliable: true })); });
-        net.peer.on('error', (err) => {
-          js.textContent = err.type === 'peer-unavailable'
-            ? `❌ Không tìm thấy phòng "${code}". Kiểm tra lại mã hoặc chủ phòng đã thoát!`
-            : `⚠️ Lỗi kết nối: ${err.type}`;
+        connectBroker(brokerKey, code, () => {
+          let tries = 0;
+          const pingHost = () => {
+            if (net.connected) { clearInterval(net.joinTimer); return; }
+            tries++;
+            if (tries > 6) {
+              clearInterval(net.joinTimer);
+              cleanupOnline(true);
+              js.textContent = `❌ Không thấy chủ phòng "${code}". Hãy chắc chắn bạn của bạn đã tạo phòng và vẫn đang mở màn hình chờ!`;
+              js.classList.remove('hidden');
+              return;
+            }
+            js.textContent = `⏳ Đang gọi chủ phòng ${code} (${tries}/6)...`;
+            sendNet({ type: 'join_req', guestName: net.myName });
+          };
+          pingHost();
+          net.joinTimer = setInterval(pingHost, 1400);
+        }, (errMsg) => {
+          js.textContent = `❌ ${errMsg} Hãy kiểm tra lại kết nối mạng.`;
         });
       }
+
+      window.addEventListener('pagehide', () => { if (net.connected) sendNet({ type: 'leave' }); });
 
       // =========================================================================
       // 6. GAME FLOW, CLOCKS, REPLAY & UI
@@ -1108,7 +1146,9 @@ html
         gameState = next; legalMoves = nl; lastMove = move; viewIndex = null;
         selectedSq = null; selectedMoves = []; hintMove = null;
 
-        if (config.mode === 'online' && !fromRemote) sendNet({ type: 'move', move: { from: move.from, to: move.to }, clocks });
+        if (config.mode === 'online' && !fromRemote) {
+          sendNet({ type: 'move', ply: history.length, move: { from: move.from, to: move.to }, clocks });
+        }
 
         if (Engine.isGeneralInCheck(gameState.board, gameState.turn)) { Sound.check(); if (nl.length) showToast('Chiếu tướng!'); }
         else if (move.capture) Sound.capture(); else Sound.move();
@@ -1199,8 +1239,9 @@ html
         document.getElementById('evalWrap').classList.toggle('hidden', isOn);
         if (isOn) {
           document.getElementById('onlineRoomBadge').textContent = net.roomCode;
-          document.getElementById('onlineConnText').textContent = net.connected ? `Đang đấu với ${net.oppName}` : 'Mất kết nối';
-          document.getElementById('modeSubtitle').textContent = `Đấu Online • Phòng ${net.roomCode}`;
+          document.getElementById('onlineConnText').textContent = net.connected ? `Đấu với ${net.oppName}` : 'Đã ngắt kết nối';
+          document.getElementById('onlinePingDot').className = `w-2.5 h-2.5 rounded-full ${net.connected?'bg-emerald-400 animate-pulse':'bg-rose-500'}`;
+          document.getElementById('modeSubtitle').textContent = `Online • Phòng ${net.roomCode}`;
         }
 
         const puz = config.mode === 'puzzle' ? PUZZLES.find(x => x.id === config.puzzleId) : null;
@@ -1211,7 +1252,7 @@ html
           document.getElementById('puzzleGoal').textContent = `Đỏ đi trước • ${puz.goal}`;
           document.getElementById('modeSubtitle').textContent = `Cờ Thế • ${puz.title}`;
         } else if (!isOn) {
-          document.getElementById('modeSubtitle').textContent = config.mode==='pve' ? `Đấu với Máy • ${dn[config.difficulty]}` : '2 Người chơi cùng máy';
+          document.getElementById('modeSubtitle').textContent = config.mode==='pve' ? `Máy • ${dn[config.difficulty]}` : '2 Người cùng máy';
         }
 
         document.getElementById('openingName').textContent = `Khai cuộc: ${detectOpening(history)}`;
@@ -1220,7 +1261,7 @@ html
         document.getElementById('liveDiffDesc').textContent = dd[config.difficulty];
         document.querySelectorAll('.live-diff').forEach(b => {
           const on = Number(b.dataset.liveDiff) === config.difficulty;
-          b.className = `live-diff px-1.5 py-1.5 rounded-lg border text-[11px] sm:text-xs font-semibold transition whitespace-nowrap ${on?'bg-amber-500/20 border-amber-400 text-amber-200':'bg-slate-800/80 border-slate-700 text-slate-300'}`;
+          b.className = `live-diff px-1 py-1.5 rounded-lg border text-[11px] sm:text-xs font-semibold transition whitespace-nowrap ${on?'bg-amber-500/20 border-amber-400 text-amber-200':'bg-slate-800/80 border-slate-700 text-slate-300'}`;
         });
 
         const tc = flipped?'r':'b', bc = flipped?'b':'r';
@@ -1243,20 +1284,20 @@ html
         const drawCap = (id, col) => {
           const list = [], adv = col==='r' ? rM-bM : bM-rM;
           if (!initialCustomState) for (const t of ['R','C','H','A','E','P']) for (let i=0;i<Math.max(0,start[t]-cur[col==='r'?'b':'r'][t]);i++) list.push({color:col==='r'?'b':'r',type:t});
-          let h = list.map(p => `<span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] font-bold border ${p.color==='r'?'bg-red-950/60 border-red-500/40 text-red-300':'bg-slate-800 border-slate-600 text-slate-300'}">${useHanzi?HANZI[p.color][p.type]:VIET[p.type][0]}</span>`).join('');
-          if (adv > 0) h += `<span class="ml-1 px-1.5 py-0.5 rounded bg-slate-700/80 text-[10px] font-bold text-amber-300">+${Number.isInteger(adv)?adv:adv.toFixed(1)}</span>`;
+          let h = list.map(p => `<span class="inline-flex items-center justify-center w-4 h-4 sm:w-5 sm:h-5 rounded-full text-[10px] font-bold border ${p.color==='r'?'bg-red-950/60 border-red-500/40 text-red-300':'bg-slate-800 border-slate-600 text-slate-300'}">${useHanzi?HANZI[p.color][p.type]:VIET[p.type][0]}</span>`).join('');
+          if (adv > 0) h += `<span class="ml-1 px-1 py-0.5 rounded bg-slate-700/80 text-[10px] font-bold text-amber-300">+${Number.isInteger(adv)?adv:adv.toFixed(1)}</span>`;
           document.getElementById(id).innerHTML = h;
         };
         drawCap('topCaptured', tc); drawCap('bottomCaptured', bc);
 
         const sd = document.getElementById('statusDot'), st = document.getElementById('statusTitle'), sdet = document.getElementById('statusDetail');
         if (rev) { sd.className='w-3 h-3 rounded-full bg-sky-400 shrink-0'; st.textContent=`Xem lại nước ${viewIndex}`; sdet.textContent='Nhấn "Hiện tại" để tiếp tục'; }
-        else if (gameOver) { sd.className='w-3 h-3 rounded-full bg-amber-400 shrink-0'; st.textContent='Ván đấu đã kết thúc'; sdet.textContent='Nhấn "Chơi tiếp" hoặc "Ván mới"'; }
+        else if (gameOver) { sd.className='w-3 h-3 rounded-full bg-amber-400 shrink-0'; st.textContent='Ván đấu đã kết thúc'; sdet.textContent='Nhấn "Chơi tiếp" hoặc "Mới"'; }
         else {
           const isR = ds.turn === 'r';
           sd.className = isR ? 'w-3 h-3 rounded-full bg-red-500 ring-2 ring-red-300/60 shrink-0' : 'w-3 h-3 rounded-full bg-slate-900 ring-2 ring-slate-400 shrink-0';
           st.textContent = isOn ? (ds.turn === config.playerSide ? 'Lượt của BẠN!' : `Đang chờ ${net.oppName}...`) : (isR ? 'Lượt bên Đỏ' : 'Lượt bên Đen');
-          sdet.textContent = Engine.isGeneralInCheck(ds.board, ds.turn) ? '⚠️ Tướng đang bị chiếu!' : (aiBusy ? 'Máy đang tính...' : 'Chọn quân để đi hoặc kéo thả');
+          sdet.textContent = Engine.isGeneralInCheck(ds.board, ds.turn) ? '⚠️ Tướng đang bị chiếu!' : (aiBusy ? 'Máy đang tính...' : 'Chạm quân cờ hoặc kéo thả để đi');
         }
         document.getElementById('moveCounterBadge').textContent = `Nước ${ds.fullMoveNumber}`;
 
@@ -1295,7 +1336,7 @@ html
       }
 
       // =========================================================================
-      // 7. INPUT & GAME CONTROLS
+      // 7. INPUT (TOUCH & MOUSE) & CONTROLS
       // =========================================================================
       function tryMoveOrSelect(sq, fromDrag = false) {
         if (!sq) return;
@@ -1314,23 +1355,27 @@ html
       canvas.addEventListener('pointerdown', (e) => {
         if (isReviewing()) { showToast('Đang xem lại — bấm "Hiện tại" để chơi tiếp'); return; }
         if (!isHumanTurn()) return;
-        cursorActive = false; const p0 = pt(e), sq = s2b(p0.x, p0.y); if (!sq) return;
+        const p0 = pt(e), sq = s2b(p0.x, p0.y); if (!sq) return;
         if (selectedSq && selectedMoves.some(m => m.to.r===sq.r && m.to.c===sq.c)) { tryMoveOrSelect(sq, false); return; }
         const pc = gameState.board[sq.r][sq.c];
         if (pc && pc.color === gameState.turn) {
           selectedSq = sq; selectedMoves = legalMoves.filter(m => m.from.r===sq.r && m.from.c===sq.c);
-          dragState = { from: sq, piece: pc, sx: p0.x, sy: p0.y, x: p0.x, y: p0.y, moved: false };
+          dragState = { from: sq, piece: pc, sx: p0.x, sy: p0.y, x: p0.x, y: p0.y, moved: false, isTouch: e.pointerType === 'touch' };
           canvas.setPointerCapture(e.pointerId); drawBoard();
         } else { selectedSq = null; selectedMoves = []; drawBoard(); }
       });
       canvas.addEventListener('pointermove', (e) => {
         if (!dragState) return; const p0 = pt(e);
-        if (!dragState.moved && Math.hypot(p0.x-dragState.sx, p0.y-dragState.sy) > 6) dragState.moved = true;
+        if (!dragState.moved && Math.hypot(p0.x-dragState.sx, p0.y-dragState.sy) > 8) dragState.moved = true;
         dragState.x = p0.x; dragState.y = p0.y; if (dragState.moved) drawBoard();
       });
       canvas.addEventListener('pointerup', (e) => {
-        if (!dragState) return; const mv = dragState.moved, p0 = pt(e); dragState = null;
-        if (mv) { const dr = s2b(p0.x, p0.y); if (dr && selectedMoves.some(m => m.to.r===dr.r && m.to.c===dr.c)) { tryMoveOrSelect(dr, true); return; } }
+        if (!dragState) return; const mv = dragState.moved, isT = dragState.isTouch, p0 = pt(e); dragState = null;
+        if (mv) {
+          const dropY = isT ? p0.y - cell * 0.55 : p0.y;
+          const dr = s2b(p0.x, dropY) || s2b(p0.x, p0.y);
+          if (dr && selectedMoves.some(m => m.to.r===dr.r && m.to.c===dr.c)) { tryMoveOrSelect(dr, true); return; }
+        }
         drawBoard();
       });
       canvas.addEventListener('pointercancel', () => { dragState = null; drawBoard(); });
@@ -1389,7 +1434,7 @@ html
       document.getElementById('btnCloseOnline').addEventListener('click', () => document.getElementById('modalOnline').classList.add('hidden'));
       document.getElementById('tabCreateRoom').addEventListener('click', () => switchOnlineTab('create'));
       document.getElementById('tabJoinRoom').addEventListener('click', () => switchOnlineTab('join'));
-      document.getElementById('btnHostCreate').addEventListener('click', hostCreateRoom);
+      document.getElementById('btnHostCreate').addEventListener('click', () => hostCreateRoom('E'));
       document.getElementById('btnJoinConnect').addEventListener('click', guestJoinRoom);
       document.getElementById('btnCopyInviteLink').addEventListener('click', () => copyTxt(getInviteLink(), 'Đã sao chép link mời! Gửi Zalo cho bạn bè ngay'));
       document.getElementById('btnCopyRoomLinkBar').addEventListener('click', shareInvite);
@@ -1413,7 +1458,7 @@ html
         const on = 'bg-amber-500/20 border-amber-400 text-amber-200', off = 'bg-slate-800/80 border-slate-700 text-slate-300';
         document.querySelectorAll('.opt-mode').forEach(b => b.className = `opt-mode px-3 py-2 rounded-xl border text-sm font-semibold ${b.dataset.mode===modalDraft.mode?on:off}`);
         document.getElementById('pveOptions').classList.toggle('hidden', modalDraft.mode !== 'pve');
-        document.querySelectorAll('.opt-diff').forEach(b => b.className = `opt-diff px-1.5 py-2 rounded-xl border text-xs font-semibold ${Number(b.dataset.diff)===modalDraft.difficulty?on:off}`);
+        document.querySelectorAll('.opt-diff').forEach(b => b.className = `opt-diff px-1 py-2 rounded-xl border text-xs font-semibold ${Number(b.dataset.diff)===modalDraft.difficulty?on:off}`);
         document.querySelectorAll('.opt-side').forEach(b => b.className = `opt-side px-2 py-2 rounded-xl border text-xs font-semibold ${b.dataset.side===modalDraft.sideChoice?on:off}`);
         document.querySelectorAll('.opt-time').forEach(b => b.className = `opt-time px-2 py-1.5 rounded-xl border text-xs font-semibold ${Number(b.dataset.time)===modalDraft.timeControl?on:off}`);
         document.querySelectorAll('.opt-inc').forEach(b => b.className = `opt-inc px-2 py-1.5 rounded-xl border text-xs font-semibold ${Number(b.dataset.inc)===modalDraft.increment?on:off}`);
@@ -1516,9 +1561,8 @@ html
         document.getElementById('modalGameOver').classList.add('hidden');
         if (config.mode === 'online') {
           if (!net.connected) { showToast('Đối thủ đã thoát phòng!'); return; }
-          const swapped = config.playerSide === 'r' ? 'b' : 'r';
           sendNet({ type: 'rematch' });
-          startNewGame({ ...config, playerSide: swapped });
+          startNewGame({ ...config, playerSide: config.playerSide === 'r' ? 'b' : 'r' });
           addChatMsg('', 'Bắt đầu ván tái đấu (đã đổi màu quân)!', false, true);
         } else if (config.mode === 'puzzle') {
           const idx = PUZZLES.findIndex(x => x.id === config.puzzleId);
@@ -1544,7 +1588,7 @@ html
           document.getElementById('inpJoinCode').value = roomParam.toUpperCase();
           switchOnlineTab('join');
           document.getElementById('modalOnline').classList.remove('hidden');
-          showToast(`Bạn được mời vào phòng ${roomParam.toUpperCase()} — bấm "Vào phòng" để đấu!`);
+          showToast(`Bạn được mời vào phòng ${roomParam.toUpperCase()} — bấm "Vào phòng"!`);
         }
       }
 
