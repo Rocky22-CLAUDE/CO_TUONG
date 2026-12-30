@@ -1,0 +1,1545 @@
+html
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Cờ Tướng" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23b91c1c'/%3E%3Ccircle cx='50' cy='50' r='39' fill='%23fdf6e3' stroke='%23f59e0b' stroke-width='4'/%3E%3Ctext x='50' y='66' font-size='48' text-anchor='middle' fill='%23b91c1c' font-family='serif' font-weight='bold'%3E帥%3C/text%3E%3C/svg%3E" />
+  <title>Cờ Tướng Online — Đấu Trí Kỳ Nghệ</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f172a; color: #f1f5f9; min-height: 100vh; overflow-x: hidden; }
+    .glass-panel { background: rgba(30, 41, 59, 0.86); backdrop-filter: blur(12px); border: 1px solid rgba(148, 163, 184, 0.16); }
+    .board-frame { box-shadow: 0 22px 50px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(251, 191, 36, 0.2); }
+    #xiangqiCanvas { display: block; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+    .custom-scroll::-webkit-scrollbar { width: 5px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); border-radius: 999px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+    .eval-fill { transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+    .toast-enter { animation: toastIn 0.22s ease-out forwards; }
+    @keyframes toastIn { from { opacity: 0; transform: translate(-50%, -10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased selection:bg-amber-500/30">
+
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-slate-800/95 border border-amber-400/50 text-amber-200 text-xs sm:text-sm font-semibold shadow-2xl pointer-events-none text-center max-w-[90vw]"></div>
+
+  <div class="max-w-6xl mx-auto px-3 sm:px-5 py-3 sm:py-4 min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-red-600 to-amber-600 flex items-center justify-center shadow-lg shadow-red-600/25 text-amber-100 text-lg font-black border border-amber-300/40" style="font-family: 'Noto Serif SC', serif;">帥</div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">Cờ Tướng Online</h1>
+          <p id="modeSubtitle" class="text-xs text-slate-400">Đấu với Máy • Trung bình</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <button id="btnOnline" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-bold text-xs sm:text-sm transition shadow-md shadow-emerald-500/25">🌐 Chơi với bạn</button>
+        <button id="btnNewGame" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-semibold text-xs sm:text-sm transition">Ván mới</button>
+        <button id="btnPuzzles" type="button" title="Giải Cờ Thế" class="px-2.5 py-1.5 rounded-lg glass-panel hover:bg-slate-700/80 text-emerald-300 text-xs sm:text-sm font-medium transition">🧩 <span class="hidden sm:inline">Cờ thế</span></button>
+        <button id="btnFEN" type="button" title="Mã FEN" class="px-2.5 py-1.5 rounded-lg glass-panel hover:bg-slate-700/80 text-sky-300 text-xs sm:text-sm font-medium transition">⚙️</button>
+        <button id="btnLabelStyle" type="button" title="Chữ Hán / Chữ Việt" class="px-2.5 py-1.5 rounded-lg glass-panel hover:bg-slate-700/80 text-amber-200 text-xs sm:text-sm font-medium transition">🈳</button>
+        <button id="btnTheme" type="button" title="Đổi màu bàn cờ" class="px-2.5 py-1.5 rounded-lg glass-panel hover:bg-slate-700/80 text-slate-200 text-xs sm:text-sm font-medium transition">🎨</button>
+        <button id="btnMute" type="button" title="Âm thanh (M)" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg glass-panel hover:bg-slate-700/80 flex items-center justify-center text-sm transition">🔊</button>
+      </div>
+    </header>
+
+    <!-- Main Layout -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- Board Column -->
+      <section class="lg:col-span-7 flex flex-col items-center w-full">
+
+        <!-- Online Room Banner -->
+        <div id="onlineBanner" class="hidden w-full max-w-[540px] rounded-xl bg-emerald-950/70 border border-emerald-500/40 px-3.5 py-2 mb-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs sm:text-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="font-bold text-emerald-200">Phòng: <span id="onlineRoomBadge" class="font-mono text-white">----</span></span>
+            <span id="onlineConnText" class="text-xs text-slate-300">Đang kết nối...</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btnCopyRoomLinkBar" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-semibold">📋 Link mời</button>
+            <button id="btnLeaveOnline" type="button" class="px-2.5 py-1 rounded-lg bg-rose-900/60 hover:bg-rose-800/80 text-rose-200 text-xs font-semibold">Rời phòng</button>
+          </div>
+        </div>
+
+        <!-- Puzzle Banner -->
+        <div id="puzzleBanner" class="hidden w-full max-w-[540px] rounded-xl bg-amber-950/60 border border-amber-500/40 px-3.5 py-2 mb-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span id="puzzleTitle" class="text-sm font-bold text-amber-200 truncate"></span>
+              <span id="puzzleBadge" class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold"></span>
+            </div>
+            <p id="puzzleGoal" class="text-xs text-slate-300"></p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btnResetPuzzle" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold">Làm lại</button>
+            <button id="btnExitPuzzle" type="button" class="px-2.5 py-1 rounded-lg bg-rose-900/50 hover:bg-rose-800/70 text-xs font-semibold text-rose-200">Thoát</button>
+          </div>
+        </div>
+
+        <!-- Top Player Bar -->
+        <div class="w-full max-w-[540px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl glass-panel mb-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="topAvatar" class="w-8 h-8 rounded-lg bg-slate-800 border border-slate-600 flex items-center justify-center text-base shrink-0">🤖</div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span id="topName" class="text-sm font-semibold text-slate-100 truncate">Máy (Đen)</span>
+                <span id="topTurnDot" class="hidden w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              </div>
+              <div id="topCaptured" class="flex items-center gap-1 text-xs text-slate-400 min-h-[18px] flex-wrap"></div>
+            </div>
+          </div>
+          <div id="topClock" class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-700 font-mono text-sm font-bold text-slate-300 shrink-0 hidden">10:00</div>
+        </div>
+
+        <!-- Eval Bar + Board -->
+        <div class="w-full max-w-[540px] flex items-stretch gap-2">
+          <div id="evalWrap" title="Ưu thế Đỏ / Đen" class="w-5 sm:w-6 rounded-lg overflow-hidden bg-slate-800 border border-slate-700/80 flex flex-col relative shrink-0 select-none">
+            <div id="evalBlack" class="w-full bg-slate-900 eval-fill" style="height: 50%;"></div>
+            <div id="evalRed" class="w-full bg-gradient-to-t from-red-600 to-rose-500 flex-1"></div>
+            <span id="evalText" class="absolute inset-x-0 bottom-1 text-[9px] font-bold text-center text-white leading-none">0.0</span>
+          </div>
+          <div id="boardContainer" class="flex-1 rounded-xl overflow-hidden board-frame relative bg-amber-950" style="aspect-ratio: 9 / 10;">
+            <canvas id="xiangqiCanvas" tabindex="0" aria-label="Bàn cờ tướng"></canvas>
+            <div id="aiThinking" class="hidden absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-slate-900/90 border border-amber-400/40 text-amber-300 text-xs font-semibold flex items-center gap-1.5 shadow-lg pointer-events-none">
+              <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span> Máy đang tính...
+            </div>
+            <div id="replayBadge" class="hidden absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-sky-950/90 border border-sky-400/50 text-sky-200 text-xs font-semibold shadow-lg pointer-events-none">
+              Xem lại nước <span id="replayStepText">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Player Bar -->
+        <div class="w-full max-w-[540px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl glass-panel mt-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="bottomAvatar" class="w-8 h-8 rounded-lg bg-red-600/20 border border-red-400/40 flex items-center justify-center text-base shrink-0">👤</div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span id="bottomName" class="text-sm font-semibold text-white truncate">Bạn (Đỏ)</span>
+                <span id="bottomTurnDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              </div>
+              <div id="bottomCaptured" class="flex items-center gap-1 text-xs text-slate-400 min-h-[18px] flex-wrap"></div>
+            </div>
+          </div>
+          <div id="bottomClock" class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-700 font-mono text-sm font-bold text-white shrink-0 hidden">10:00</div>
+        </div>
+      </section>
+
+      <!-- Sidebar -->
+      <aside class="lg:col-span-5 w-full max-w-[540px] mx-auto lg:max-w-none flex flex-col gap-3">
+        <!-- Status -->
+        <div class="rounded-xl glass-panel p-3.5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span id="statusDot" class="w-3 h-3 rounded-full bg-red-500 ring-2 ring-red-300/60 shrink-0"></span>
+            <div class="min-w-0">
+              <div id="statusTitle" class="text-sm font-bold text-white">Lượt bên Đỏ</div>
+              <div id="statusDetail" class="text-xs text-slate-400 truncate">Chọn quân cờ để đi hoặc kéo thả</div>
+            </div>
+          </div>
+          <span id="moveCounterBadge" class="px-2 py-0.5 rounded-md bg-slate-800 text-xs font-mono text-slate-300 border border-slate-700 shrink-0">Nước 1</span>
+        </div>
+
+        <!-- Online Chat Box (Visible in Online Mode) -->
+        <div id="onlineChatCard" class="hidden rounded-xl glass-panel overflow-hidden flex flex-col">
+          <div class="px-3 py-2 border-b border-slate-700/60 flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">💬 Trò chuyện trực tiếp</span>
+            <button id="btnOfferDraw" type="button" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-[11px] font-semibold text-amber-200">🤝 Xin hòa</button>
+          </div>
+          <div id="chatMessages" class="h-28 overflow-y-auto custom-scroll p-2.5 space-y-1.5 text-xs">
+            <div class="text-slate-500 text-center">Đã vào phòng! Chúc hai bạn chơi vui vẻ.</div>
+          </div>
+          <div class="px-2 pb-1.5 flex gap-1 overflow-x-auto">
+            <button type="button" data-qchat="👋 Chào bạn!" class="qchat shrink-0 px-2 py-0.5 rounded-full bg-slate-800 hover:bg-slate-700 text-[11px]">👋 Chào!</button>
+            <button type="button" data-qchat="👏 Nước đi hay quá!" class="qchat shrink-0 px-2 py-0.5 rounded-full bg-slate-800 hover:bg-slate-700 text-[11px]">👏 Nước hay</button>
+            <button type="button" data-qchat="😅 Căng thẳng quá!" class="qchat shrink-0 px-2 py-0.5 rounded-full bg-slate-800 hover:bg-slate-700 text-[11px]">😅 Găng quá</button>
+            <button type="button" data-qchat="⚡ Chiếu tướng nè!" class="qchat shrink-0 px-2 py-0.5 rounded-full bg-slate-800 hover:bg-slate-700 text-[11px]">⚡ Chiếu!</button>
+          </div>
+          <form id="chatForm" class="p-2 pt-0 flex gap-1.5">
+            <input id="chatInput" type="text" maxlength="120" placeholder="Nhắn cho đối thủ..." class="flex-1 rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-400" />
+            <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">Gửi</button>
+          </form>
+        </div>
+
+        <!-- Opening & Stats -->
+        <div class="rounded-xl glass-panel px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
+          <div class="truncate text-slate-300">📖 <span id="openingName" class="text-amber-200 font-medium">Khai cuộc: Chưa xác định</span></div>
+          <div id="statsBadge" class="shrink-0 text-[11px] font-mono text-slate-400">0W-0D-0L</div>
+        </div>
+
+        <!-- Live AI Difficulty -->
+        <div id="liveDifficultyCard" class="rounded-xl glass-panel p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Độ khó của Máy</span>
+            <span id="liveDiffDesc" class="text-[11px] font-medium text-amber-300">Phong trào</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button type="button" data-live-diff="1" class="live-diff px-1.5 py-1.5 rounded-lg border text-xs font-semibold transition">Dễ</button>
+            <button type="button" data-live-diff="2" class="live-diff px-1.5 py-1.5 rounded-lg border text-[11px] sm:text-xs font-semibold transition whitespace-nowrap">Trung bình</button>
+            <button type="button" data-live-diff="3" class="live-diff px-1.5 py-1.5 rounded-lg border text-xs font-semibold transition">Khó</button>
+            <button type="button" data-live-diff="4" class="live-diff px-1.5 py-1.5 rounded-lg border text-xs font-semibold transition">Siêu khó</button>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2">
+          <button id="btnUndo" type="button" class="px-3 py-2 rounded-xl glass-panel hover:bg-slate-700/80 active:scale-95 text-xs sm:text-sm font-medium text-slate-100 flex items-center justify-center gap-1.5 transition disabled:opacity-40 disabled:pointer-events-none">↩️ Đi lại</button>
+          <button id="btnHint" type="button" class="px-3 py-2 rounded-xl glass-panel hover:bg-slate-700/80 active:scale-95 text-xs sm:text-sm font-medium text-amber-300 flex items-center justify-center gap-1.5 transition disabled:opacity-40 disabled:pointer-events-none">💡 Gợi ý</button>
+          <button id="btnFlip" type="button" class="px-3 py-2 rounded-xl glass-panel hover:bg-slate-700/80 active:scale-95 text-xs sm:text-sm font-medium text-slate-100 flex items-center justify-center gap-1.5 transition">🔄 Xoay bàn</button>
+          <button id="btnResign" type="button" class="px-3 py-2 rounded-xl glass-panel hover:bg-rose-900/50 hover:border-rose-500/40 active:scale-95 text-xs sm:text-sm font-medium text-rose-300 flex items-center justify-center gap-1.5 transition disabled:opacity-40 disabled:pointer-events-none">🏳️ Đầu hàng</button>
+        </div>
+
+        <!-- Move History + Replay -->
+        <div class="rounded-xl glass-panel flex flex-col overflow-hidden">
+          <div class="px-3.5 py-2 border-b border-slate-700/60 flex items-center justify-between gap-2">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Biên bản</h2>
+            <div class="flex items-center gap-1">
+              <button id="btnRepFirst" type="button" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs disabled:opacity-35">⏮</button>
+              <button id="btnRepPrev" type="button" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs disabled:opacity-35">◀</button>
+              <button id="btnRepNext" type="button" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs disabled:opacity-35">▶</button>
+              <button id="btnRepLast" type="button" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs disabled:opacity-35">⏭</button>
+              <button id="btnCopyHistory" type="button" class="ml-1 text-xs text-amber-400 hover:text-amber-300 font-medium">Chép</button>
+            </div>
+          </div>
+          <div id="replayActionBar" class="hidden px-3 py-1.5 bg-sky-950/70 border-b border-sky-500/30 flex items-center justify-between gap-2 text-xs">
+            <span class="text-sky-200">Đang xem lại</span>
+            <div class="flex items-center gap-1.5">
+              <button id="btnBranchHere" type="button" class="px-2 py-0.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold">Đi tiếp từ đây</button>
+              <button id="btnReturnLive" type="button" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-white font-medium">Hiện tại</button>
+            </div>
+          </div>
+          <div id="moveHistoryList" class="h-40 sm:h-48 overflow-y-auto custom-scroll p-2 text-xs sm:text-sm font-mono">
+            <div class="h-full flex items-center justify-center text-slate-500 text-xs font-sans">Chưa có nước đi nào. Bên Đỏ đi trước!</div>
+          </div>
+        </div>
+
+        <!-- Coords Toggle -->
+        <div class="rounded-xl bg-slate-900/60 border border-slate-800 px-3.5 py-2 text-[11px] text-slate-400 flex items-center justify-between gap-2">
+          <span>Mẹo: Bấm "Chơi với bạn" để tạo phòng & gửi link Zalo</span>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-300 shrink-0">
+            <input id="chkCoords" type="checkbox" checked class="accent-amber-500 rounded" />
+            <span>Tọa độ 1–9</span>
+          </label>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Modal: Online Multiplayer -->
+  <div id="modalOnline" class="fixed inset-0 z-40 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-emerald-500/40 shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white">🌐 Chơi Online với bạn bè</h2>
+          <p class="text-xs text-slate-400">Kết nối trực tiếp qua link hoặc mã phòng 4 ký tự</p>
+        </div>
+        <button id="btnCloseOnline" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">✕</button>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-400 mb-1">Tên hiển thị của bạn</label>
+        <input id="inpNick" type="text" maxlength="20" placeholder="Ví dụ: Kỳ thủ Minh" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-400" />
+      </div>
+
+      <!-- Tabs: Create / Join -->
+      <div class="grid grid-cols-2 gap-2">
+        <button id="tabCreateRoom" type="button" class="py-2 rounded-xl border text-xs sm:text-sm font-bold transition bg-emerald-500/20 border-emerald-400 text-emerald-200">🏠 Tạo phòng mới</button>
+        <button id="tabJoinRoom" type="button" class="py-2 rounded-xl border text-xs sm:text-sm font-bold transition bg-slate-800 border-slate-700 text-slate-300">🔑 Vào bằng mã</button>
+      </div>
+
+      <!-- Create Room Pane -->
+      <div id="paneCreateRoom" class="space-y-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Bạn cầm quân</label>
+            <select id="selHostSide" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white">
+              <option value="r">🔴 Đỏ (Đi trước)</option>
+              <option value="b">⚫ Đen (Đi sau)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Thời gian</label>
+            <select id="selHostTime" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white">
+              <option value="0">Tự do</option>
+              <option value="300">5 phút</option>
+              <option value="600" selected>10 phút</option>
+              <option value="900">15 phút</option>
+            </select>
+          </div>
+        </div>
+        <button id="btnHostCreate" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition shadow-lg shadow-emerald-500/20">Tạo phòng & Lấy link mời</button>
+
+        <!-- Waiting Box -->
+        <div id="hostWaitingBox" class="hidden rounded-xl bg-slate-950 border border-emerald-500/40 p-3.5 space-y-2.5 text-center">
+          <div class="text-xs text-slate-400">Mã phòng của bạn (gửi cho bạn bè):</div>
+          <div id="hostCodeDisplay" class="text-3xl font-black font-mono tracking-[0.25em] text-emerald-300">----</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnCopyInviteLink" type="button" class="py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-bold">📋 Chép link mời</button>
+            <button id="btnNativeShare" type="button" class="py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">📤 Chia sẻ Zalo...</button>
+          </div>
+          <p id="hostWaitStatus" class="text-xs text-amber-300 animate-pulse">⏳ Đang chờ bạn bè vào phòng...</p>
+          <p id="localFileWarn" class="hidden text-[11px] text-slate-400 leading-snug">Lưu ý: Bạn đang mở file offline. Hãy đưa file lên web miễn phí (Netlify Drop) để có link HTTPS gửi qua Zalo.</p>
+        </div>
+      </div>
+
+      <!-- Join Room Pane -->
+      <div id="paneJoinRoom" class="hidden space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Nhập mã phòng 4 ký tự</label>
+          <input id="inpJoinCode" type="text" maxlength="8" placeholder="Ví dụ: K7M4" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-center text-xl font-mono font-bold uppercase tracking-[0.25em] text-amber-300 focus:outline-none focus:border-emerald-400" />
+        </div>
+        <button id="btnJoinConnect" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">Vào phòng & Đấu ngay</button>
+        <p id="joinStatus" class="hidden text-xs text-center text-amber-300"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: New Game (Offline / AI) -->
+  <div id="modalNewGame" class="fixed inset-0 z-40 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700/80 shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold text-white">Ván đấu Offline / Đấu Máy</h2>
+        <button id="btnCloseNewGame" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" data-mode="pve" class="opt-mode px-3 py-2 rounded-xl border text-sm font-semibold">🤖 Đấu với Máy</button>
+        <button type="button" data-mode="pvp" class="opt-mode px-3 py-2 rounded-xl border text-sm font-semibold">👥 2 Người cùng máy</button>
+      </div>
+      <div id="pveOptions" class="space-y-3">
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" data-diff="1" class="opt-diff px-1.5 py-2 rounded-xl border text-xs font-semibold">Dễ</button>
+          <button type="button" data-diff="2" class="opt-diff px-1.5 py-2 rounded-xl border text-[11px] font-semibold">Trung bình</button>
+          <button type="button" data-diff="3" class="opt-diff px-1.5 py-2 rounded-xl border text-xs font-semibold">Khó</button>
+          <button type="button" data-diff="4" class="opt-diff px-1.5 py-2 rounded-xl border text-xs font-semibold">Siêu khó</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-side="r" class="opt-side px-2 py-2 rounded-xl border text-xs font-semibold">🔴 Đỏ</button>
+          <button type="button" data-side="b" class="opt-side px-2 py-2 rounded-xl border text-xs font-semibold">⚫ Đen</button>
+          <button type="button" data-side="rnd" class="opt-side px-2 py-2 rounded-xl border text-xs font-semibold">🎲 Ngẫu nhiên</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" data-time="0" class="opt-time px-2 py-1.5 rounded-xl border text-xs font-semibold">Tự do</button>
+          <button type="button" data-time="300" class="opt-time px-2 py-1.5 rounded-xl border text-xs font-semibold">5 phút</button>
+          <button type="button" data-time="600" class="opt-time px-2 py-1.5 rounded-xl border text-xs font-semibold">10 phút</button>
+          <button type="button" data-time="900" class="opt-time px-2 py-1.5 rounded-xl border text-xs font-semibold">15 phút</button>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 items-center">
+          <button type="button" data-inc="0" class="opt-inc px-2 py-1.5 rounded-xl border text-xs font-semibold">+0s</button>
+          <button type="button" data-inc="5" class="opt-inc px-2 py-1.5 rounded-xl border text-xs font-semibold">+5s</button>
+          <button type="button" data-inc="10" class="opt-inc px-2 py-1.5 rounded-xl border text-xs font-semibold">+10s</button>
+        </div>
+      </div>
+      <button id="btnStartNewGame" type="button" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm">Bắt đầu ván mới</button>
+    </div>
+  </div>
+
+  <!-- Modal: Puzzles -->
+  <div id="modalPuzzles" class="fixed inset-0 z-40 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700/80 shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold text-white">🧩 Thử thách Cờ Thế</h2>
+        <button id="btnClosePuzzles" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">✕</button>
+      </div>
+      <div id="puzzleList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[65vh] overflow-y-auto custom-scroll pr-1"></div>
+    </div>
+  </div>
+
+  <!-- Modal: FEN -->
+  <div id="modalFEN" class="fixed inset-0 z-40 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700/80 shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold text-white">⚙️ Mã thế cờ (FEN)</h2>
+        <button id="btnCloseFEN" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">✕</button>
+      </div>
+      <textarea id="fenInput" rows="3" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-xs font-mono text-amber-200 focus:outline-none focus:border-amber-400"></textarea>
+      <p id="fenError" class="hidden text-xs text-rose-400"></p>
+      <div class="grid grid-cols-3 gap-2">
+        <button id="btnCopyFEN" type="button" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold">Sao chép</button>
+        <button id="btnResetFEN" type="button" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold">Bàn gốc</button>
+        <button id="btnLoadFEN" type="button" class="py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-slate-950">Nạp FEN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Game Over -->
+  <div id="modalGameOver" class="fixed inset-0 z-40 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-6 text-center space-y-4">
+      <div id="gameOverIcon" class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-3xl">🏆</div>
+      <div>
+        <h2 id="gameOverTitle" class="text-xl font-extrabold text-white">Chiếu bí!</h2>
+        <p id="gameOverReason" class="text-sm text-slate-300 mt-1">Bên Đỏ giành chiến thắng</p>
+      </div>
+      <div class="rounded-xl bg-slate-800/70 px-4 py-2.5 text-xs text-slate-400 flex justify-around">
+        <span>Số nước: <strong id="statMoves" class="text-slate-100">0</strong></span>
+        <span>Kết quả: <strong id="statResult" class="text-amber-300">1 - 0</strong></span>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="btnReviewBoard" type="button" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm">Xem lại</button>
+        <button id="btnPlayAgain" type="button" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm">Chơi tiếp</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // Dynamic PWA Manifest so mobile users can "Add to Home Screen"
+      try {
+        const iconSvg = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#b91c1c"/><circle cx="256" cy="256" r="200" fill="#fdf6e3" stroke="#f59e0b" stroke-width="18"/><text x="256" y="335" font-size="250" text-anchor="middle" fill="#b91c1c" font-family="serif" font-weight="bold">帥</text></svg>`);
+        const mf = { name: 'Cờ Tướng Online', short_name: 'Cờ Tướng', start_url: '.', display: 'standalone', background_color: '#0f172a', theme_color: '#0f172a', icons: [{ src: iconSvg, sizes: '512x512', type: 'image/svg+xml' }] };
+        const link = document.createElement('link'); link.rel = 'manifest';
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(mf)], { type: 'application/json' }));
+        document.head.appendChild(link);
+      } catch (_) {}
+
+      // =========================================================================
+      // 1. PURE XIANGQI ENGINE & AI
+      // =========================================================================
+      function initXiangqiEngine() {
+        const VAL = { K: 10000, R: 900, C: 450, H: 400, A: 200, E: 200, P: 100 };
+        const VN = { K: 'Tướng', A: 'Sĩ', E: 'Tượng', H: 'Mã', R: 'Xe', C: 'Pháo', P: 'Tốt' };
+
+        function createInitialBoard() {
+          const b = Array.from({ length: 10 }, () => Array(9).fill(null));
+          const back = ['R','H','E','A','K','A','E','H','R'];
+          for (let c = 0; c < 9; c++) { b[0][c] = { color:'b', type:back[c] }; b[9][c] = { color:'r', type:back[c] }; }
+          b[2][1] = { color:'b', type:'C' }; b[2][7] = { color:'b', type:'C' };
+          b[7][1] = { color:'r', type:'C' }; b[7][7] = { color:'r', type:'C' };
+          for (let c = 0; c < 9; c += 2) { b[3][c] = { color:'b', type:'P' }; b[6][c] = { color:'r', type:'P' }; }
+          return b;
+        }
+
+        const createInitialState = () => ({ board: createInitialBoard(), turn: 'r', halfMoveClock: 0, fullMoveNumber: 1 });
+        const cloneState = (s) => ({ board: s.board.map(r => r.map(x => x ? { color: x.color, type: x.type } : null)), turn: s.turn, halfMoveClock: s.halfMoveClock, fullMoveNumber: s.fullMoveNumber });
+        const inB = (r, c) => r >= 0 && r < 10 && c >= 0 && c < 9;
+        const inPal = (r, c, col) => c >= 3 && c <= 5 && (col === 'r' ? (r >= 7 && r <= 9) : (r >= 0 && r <= 2));
+        const opp = (col) => col === 'r' ? 'b' : 'r';
+
+        function findGeneral(b, col) {
+          for (let r = (col === 'r' ? 7 : 0); r <= (col === 'r' ? 9 : 2); r++)
+            for (let c = 3; c <= 5; c++) if (b[r][c] && b[r][c].color === col && b[r][c].type === 'K') return { r, c };
+          return null;
+        }
+
+        function isGeneralInCheck(b, col) {
+          const k = findGeneral(b, col); if (!k) return true;
+          const ek = findGeneral(b, opp(col));
+          if (ek && ek.c === k.c) {
+            let blk = false; for (let r = Math.min(k.r, ek.r) + 1; r < Math.max(k.r, ek.r); r++) if (b[r][k.c]) { blk = true; break; }
+            if (!blk) return true;
+          }
+          const e = opp(col);
+          for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+            let r = k.r + dr, c = k.c + dc, scr = false;
+            while (inB(r, c)) {
+              const p = b[r][c];
+              if (p) { if (!scr) { if (p.color === e && p.type === 'R') return true; scr = true; } else { if (p.color === e && p.type === 'C') return true; break; } }
+              r += dr; c += dc;
+            }
+          }
+          for (const [dr, dc] of [[-2,-1],[-2,1],[2,-1],[2,1],[-1,-2],[1,-2],[-1,2],[1,2]]) {
+            const hr = k.r + dr, hc = k.c + dc;
+            if (!inB(hr, hc)) continue;
+            const p = b[hr][hc];
+            if (p && p.color === e && p.type === 'H') {
+              const lr = hr + (Math.abs(dr) === 2 ? (dr > 0 ? -1 : 1) : 0), lc = hc + (Math.abs(dc) === 2 ? (dc > 0 ? -1 : 1) : 0);
+              if (!b[lr][lc]) return true;
+            }
+          }
+          const fr = e === 'b' ? k.r - 1 : k.r + 1;
+          if (inB(fr, k.c) && b[fr][k.c]?.color === e && b[fr][k.c]?.type === 'P') return true;
+          for (const dc of [-1, 1]) if (inB(k.r, k.c + dc) && b[k.r][k.c + dc]?.color === e && b[k.r][k.c + dc]?.type === 'P') return true;
+          return false;
+        }
+
+        function genPseudo(b, r, c) {
+          const p = b[r][c]; if (!p) return [];
+          const m = [], col = p.color, e = opp(col);
+          const add = (nr, nc) => { if (inB(nr, nc) && (!b[nr][nc] || b[nr][nc].color === e)) m.push({ from:{r,c}, to:{r:nr,c:nc}, capture:b[nr][nc]||null }); };
+          if (p.type === 'K') for (const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]) if (inPal(r+dr, c+dc, col)) add(r+dr, c+dc);
+          else if (p.type === 'A') for (const [dr,dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) if (inPal(r+dr, c+dc, col)) add(r+dr, c+dc);
+          else if (p.type === 'E') for (const [dr,dc] of [[-2,-2],[-2,2],[2,-2],[2,2]]) { const nr=r+dr, nc=c+dc; if (inB(nr,nc) && !(col==='r'&&nr<5) && !(col==='b'&&nr>4) && !b[r+dr/2][c+dc/2]) add(nr,nc); }
+          else if (p.type === 'H') for (const [dr,dc,lr,lc] of [[-2,-1,-1,0],[-2,1,-1,0],[2,-1,1,0],[2,1,1,0],[-1,-2,0,-1],[1,-2,0,-1],[-1,2,0,1],[1,2,0,1]]) if (inB(r+dr,c+dc) && !b[r+lr][c+lc]) add(r+dr,c+dc);
+          else if (p.type === 'R') for (const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]) { let nr=r+dr,nc=c+dc; while (inB(nr,nc)) { const t=b[nr][nc]; if (!t) m.push({from:{r,c},to:{r:nr,c:nc},capture:null}); else { if (t.color===e) m.push({from:{r,c},to:{r:nr,c:nc},capture:t}); break; } nr+=dr; nc+=dc; } }
+          else if (p.type === 'C') for (const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]) { let nr=r+dr,nc=c+dc,j=false; while (inB(nr,nc)) { const t=b[nr][nc]; if (!j) { if (!t) m.push({from:{r,c},to:{r:nr,c:nc},capture:null}); else j=true; } else if (t) { if (t.color===e) m.push({from:{r,c},to:{r:nr,c:nc},capture:t}); break; } nr+=dr; nc+=dc; } }
+          else if (p.type === 'P') { add(r + (col==='r'?-1:1), c); if (col==='r'?r<=4:r>=5) { add(r,c-1); add(r,c+1); } }
+          return m;
+        }
+
+        function applyMoveToState(st, mv) {
+          const n = cloneState(st), b = n.board, pc = b[mv.from.r][mv.from.c], tg = b[mv.to.r][mv.to.c];
+          n.halfMoveClock = tg ? 0 : st.halfMoveClock + 1;
+          b[mv.to.r][mv.to.c] = pc; b[mv.from.r][mv.from.c] = null;
+          if (st.turn === 'b') n.fullMoveNumber++;
+          n.turn = opp(st.turn);
+          return n;
+        }
+
+        function generateLegalMoves(st, col = st.turn) {
+          const res = [], b = st.board;
+          for (let r = 0; r < 10; r++) for (let c = 0; c < 9; c++) {
+            const p = b[r][c]; if (!p || p.color !== col) continue;
+            for (const m of genPseudo(b, r, c)) {
+              const sv = b[m.to.r][m.to.c]; b[m.to.r][m.to.c] = p; b[m.from.r][m.from.c] = null;
+              const bad = isGeneralInCheck(b, col);
+              b[m.from.r][m.from.c] = p; b[m.to.r][m.to.c] = sv;
+              if (!bad) res.push(m);
+            }
+          }
+          return res;
+        }
+
+        function positionKey(st) {
+          let s = ''; for (let r = 0; r < 10; r++) for (let c = 0; c < 9; c++) { const p = st.board[r][c]; s += p ? (p.color + p.type) : '.'; }
+          return s + '|' + st.turn;
+        }
+
+        function formatNotation(st, mv, next, nl) {
+          const b = st.board, p = b[mv.from.r][mv.from.c];
+          const f = (c, col) => col === 'r' ? (9 - c) : (c + 1);
+          let pre = '';
+          if (!['K','A','E'].includes(p.type)) {
+            const rs = []; for (let r = 0; r < 10; r++) if (b[r][mv.from.c]?.color === p.color && b[r][mv.from.c]?.type === p.type) rs.push(r);
+            if (rs.length === 2) pre = (p.color === 'r' ? mv.from.r < (rs[0] === mv.from.r ? rs[1] : rs[0]) : mv.from.r > (rs[0] === mv.from.r ? rs[1] : rs[0])) ? 'Tiền ' : 'Hậu ';
+          }
+          const dr = mv.to.r - mv.from.r;
+          let act = '.', dst = f(mv.to.c, p.color);
+          if (dr !== 0) { act = (p.color === 'r' ? dr < 0 : dr > 0) ? '+' : '-'; dst = ['R','C','P','K'].includes(p.type) ? Math.abs(dr) : dst; }
+          let txt = `${pre}${VN[p.type]} ${pre ? '' : f(mv.from.c, p.color)}${act}${dst}`;
+          if (isGeneralInCheck(next.board, next.turn)) txt += nl.length === 0 ? ' #' : ' +';
+          return txt;
+        }
+
+        function toFEN(st) {
+          const out = { K:'K',A:'A',E:'B',H:'N',R:'R',C:'C',P:'P' }, rows = [];
+          for (let r = 0; r < 10; r++) {
+            let s = '', e = 0;
+            for (let c = 0; c < 9; c++) { const p = st.board[r][c]; if (!p) e++; else { if (e) { s += e; e = 0; } const ch = out[p.type]; s += p.color === 'r' ? ch : ch.toLowerCase(); } }
+            if (e) s += e; rows.push(s);
+          }
+          return `${rows.join('/')} ${st.turn === 'r' ? 'w' : 'b'} - - ${st.halfMoveClock} ${st.fullMoveNumber}`;
+        }
+
+        function fromFEN(str) {
+          if (!str) return { error: 'FEN trống.' };
+          const parts = str.trim().split(/\s+/), rows = parts[0].split('/');
+          if (rows.length !== 10) return { error: 'FEN phải đủ 10 hàng.' };
+          const mp = { K:'K',A:'A',B:'E',E:'E',N:'H',H:'H',R:'R',C:'C',P:'P' };
+          const b = Array.from({ length: 10 }, () => Array(9).fill(null));
+          let rK = 0, bK = 0;
+          for (let r = 0; r < 10; r++) {
+            let c = 0;
+            for (const ch of rows[r]) {
+              if (ch >= '1' && ch <= '9') c += Number(ch);
+              else {
+                const up = ch.toUpperCase(), tp = mp[up];
+                if (!tp || c >= 9) return { error: `Lỗi tại hàng ${r+1}.` };
+                const col = ch === up ? 'r' : 'b';
+                if (tp === 'K') { if (!inPal(r, c, col)) return { error: 'Tướng phải trong cung.' }; col === 'r' ? rK++ : bK++; }
+                b[r][c++] = { color: col, type: tp };
+              }
+            }
+            if (c !== 9) return { error: `Hàng ${r+1} không đủ 9 cột.` };
+          }
+          if (rK !== 1 || bK !== 1) return { error: 'Mỗi bên cần đúng 1 Tướng.' };
+          const turn = parts[1] === 'b' ? 'b' : 'r';
+          if (isGeneralInCheck(b, opp(turn))) return { error: 'Thế cờ không hợp lệ.' };
+          return { state: { board: b, turn, halfMoveClock: Number(parts[4]) || 0, fullMoveNumber: Math.max(1, Number(parts[5]) || 1) } };
+        }
+
+        const PST = {
+          P:[[9,9,9,11,13,11,9,9,9],[19,24,34,42,44,42,34,24,19],[19,24,32,37,37,37,32,24,19],[19,23,27,29,30,29,27,23,19],[14,18,20,27,29,27,20,18,14],[7,0,13,0,16,0,13,0,7],[7,0,7,0,15,0,7,0,7],[0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0]],
+          C:[[6,4,0,-10,-12,-10,0,4,6],[2,2,0,-4,-14,-4,0,2,2],[2,2,0,-10,-8,-10,0,2,2],[0,0,-2,4,10,4,-2,0,0],[0,0,0,2,8,2,0,0,0],[-2,0,4,2,6,2,4,0,-2],[0,0,0,2,4,2,0,0,0],[4,0,8,6,14,6,8,0,4],[0,2,4,6,6,6,4,2,0],[0,0,2,6,6,6,2,0,0]],
+          H:[[4,8,16,12,4,12,16,8,4],[4,10,28,16,8,16,28,10,4],[12,14,16,20,18,20,16,14,12],[8,24,18,24,20,24,18,24,8],[6,16,14,18,16,18,14,16,6],[4,12,16,14,12,14,16,12,4],[2,6,8,6,10,6,8,6,2],[4,2,8,8,4,8,8,2,4],[0,2,4,4,-2,4,4,2,0],[0,-4,0,0,0,0,0,-4,0]],
+          R:[[14,14,12,18,16,18,12,14,14],[16,20,18,24,26,24,18,20,16],[12,12,12,18,18,18,12,12,12],[12,18,16,22,22,22,16,18,12],[12,14,12,18,18,18,12,14,12],[12,16,14,20,20,20,14,16,12],[6,10,8,14,14,14,8,10,6],[4,8,6,14,12,14,6,8,4],[8,4,8,16,8,16,8,4,8],[-2,10,6,14,12,14,6,10,-2]],
+          A:[[0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0],[0,0,0,2,0,2,0,0,0],[0,0,0,0,8,0,0,0,0],[0,0,0,4,0,4,0,0,0]],
+          E:[[0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0],[0,0,2,0,0,0,2,0,0],[0,0,0,0,0,0,0,0,0],[2,0,0,0,8,0,0,0,2],[0,0,0,0,0,0,0,0,0],[0,0,4,0,0,0,4,0,0]],
+          K:[[0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0],[0,0,0,-4,-2,-4,0,0,0],[0,0,0,0,2,0,0,0,0],[0,0,0,4,8,4,0,0,0]]
+        };
+
+        function evaluateBoard(b) {
+          let s = 0;
+          for (let r = 0; r < 10; r++) for (let c = 0; c < 9; c++) {
+            const p = b[r][c]; if (!p) continue;
+            let v = VAL[p.type] + PST[p.type][p.color === 'r' ? r : 9 - r][c];
+            if (p.type === 'P' && (p.color === 'r' ? r <= 4 : r >= 5)) v += 85;
+            s += p.color === 'r' ? v : -v;
+          }
+          return s;
+        }
+
+        const mc = (m) => (m.from.r << 12) | (m.from.c << 8) | (m.to.r << 4) | m.to.c;
+        const sm = (b, m, tc, k1, k2) => { const c = mc(m); if (c === tc) return 1e6; if (m.capture) return 1e5 + 10*VAL[m.capture.type] - VAL[b[m.from.r][m.from.c].type]; return c === k1 ? 5e4 : (c === k2 ? 4e4 : 0); };
+
+        function qSearch(st, a, be, max, qd, dl, nd) {
+          nd.c++; const sp = evaluateBoard(st.board);
+          if (qd <= 0 || ((nd.c & 255) === 0 && Date.now() > dl)) return sp;
+          if (max) {
+            if (sp >= be) return be; if (sp > a) a = sp;
+            const caps = generateLegalMoves(st, 'r').filter(m => m.capture).sort((x,y) => sm(st.board,y,-1,-1,-1) - sm(st.board,x,-1,-1,-1));
+            for (const m of caps) { const v = qSearch(applyMoveToState(st,m), a, be, false, qd-1, dl, nd); if (v >= be) return be; if (v > a) a = v; }
+            return a;
+          } else {
+            if (sp <= a) return a; if (sp < be) be = sp;
+            const caps = generateLegalMoves(st, 'b').filter(m => m.capture).sort((x,y) => sm(st.board,y,-1,-1,-1) - sm(st.board,x,-1,-1,-1));
+            for (const m of caps) { const v = qSearch(applyMoveToState(st,m), a, be, true, qd-1, dl, nd); if (v <= a) return a; if (v < be) be = v; }
+            return be;
+          }
+        }
+
+        function search(st, d, ply, a, be, max, dl, tt, kl, nd) {
+          nd.c++; if ((nd.c & 255) === 0 && Date.now() > dl) { nd.ab = true; return evaluateBoard(st.board); }
+          const key = positionKey(st), en = tt.get(key);
+          if (en && en.d >= d) { if (en.f === 0) return en.v; if (en.f === 1 && en.v > a) a = en.v; if (en.f === 2 && en.v < be) be = en.v; if (a >= be) return en.v; }
+          const mvs = generateLegalMoves(st, st.turn);
+          if (!mvs.length) return max ? (-50000 + ply*100) : (50000 - ply*100);
+          if (d <= 0) return qSearch(st, a, be, max, 2, dl, nd);
+          const tc = en ? en.bc : -1, kp = kl[ply] || [-1,-1];
+          mvs.sort((x,y) => sm(st.board,y,tc,kp[0],kp[1]) - sm(st.board,x,tc,kp[0],kp[1]));
+          const oA = a, oB = be; let best = max ? -Infinity : Infinity, bc = mc(mvs[0]);
+          for (const m of mvs) {
+            const v = search(applyMoveToState(st,m), d-1, ply+1, a, be, !max, dl, tt, kl, nd);
+            if (nd.ab) return (best === Infinity || best === -Infinity) ? evaluateBoard(st.board) : best;
+            if (max) { if (v > best) { best = v; bc = mc(m); } if (best > a) a = best; }
+            else { if (v < best) { best = v; bc = mc(m); } if (best < be) be = best; }
+            if (be <= a) { if (!m.capture) { const c = mc(m); if (!kl[ply]) kl[ply] = [-1,-1]; if (kl[ply][0] !== c) { kl[ply][1] = kl[ply][0]; kl[ply][0] = c; } } break; }
+          }
+          if (tt.size < 50000) tt.set(key, { d, f: best <= oA ? 2 : (best >= oB ? 1 : 0), v: best, bc });
+          return best;
+        }
+
+        const BOOK = {
+          'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w': [{from:{r:7,c:7},to:{r:7,c:4}},{from:{r:7,c:1},to:{r:7,c:4}},{from:{r:9,c:6},to:{r:7,c:4}},{from:{r:6,c:2},to:{r:5,c:2}}],
+          'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR b': [{from:{r:0,c:1},to:{r:2,c:2}},{from:{r:2,c:7},to:{r:2,c:4}},{from:{r:2,c:1},to:{r:2,c:4}}],
+          'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/4C2C1/9/RNBAKABNR b': [{from:{r:0,c:7},to:{r:2,c:6}},{from:{r:2,c:1},to:{r:2,c:4}},{from:{r:2,c:7},to:{r:2,c:4}}]
+        };
+
+        function findBestMove(st, diff, posCounts) {
+          const mvs = generateLegalMoves(st, st.turn);
+          if (!mvs.length) return { move: null };
+          if (mvs.length === 1) return { move: mvs[0] };
+          if (diff >= 2) {
+            const bk = BOOK[toFEN(st).split(' ').slice(0,2).join(' ')];
+            if (bk) {
+              const pk = bk[Math.floor(Math.random()*bk.length)];
+              const mt = mvs.find(m => m.from.r===pk.from.r && m.from.c===pk.from.c && m.to.r===pk.to.r && m.to.c===pk.to.c);
+              if (mt) return { move: mt };
+            }
+          }
+          const max = st.turn === 'r', maxD = diff===1?1:(diff===2?2:(diff===3?4:5)), dl = Date.now() + (diff===4?1800:(diff===3?1000:450));
+          const tt = new Map(), kl = []; let best = mvs.map(m => ({ move:m, val:0 }));
+          for (let d = 1; d <= maxD; d++) {
+            const nd = { c:0, ab:false }, it = []; let a = -Infinity, be = Infinity;
+            const ord = d === 1 ? mvs.slice().sort((x,y) => sm(st.board,y,-1,-1,-1)-sm(st.board,x,-1,-1,-1)) : best.map(x => x.move);
+            for (const m of ord) {
+              const nx = applyMoveToState(st, m), nk = positionKey(nx);
+              let v = search(nx, d-1, 1, a, be, !max, dl, tt, kl, nd);
+              if (nd.ab) break;
+              if (posCounts && (posCounts[nk]||0) >= 2) { if (max && v > 80) v -= 120; if (!max && v < -80) v += 120; }
+              it.push({ move:m, val:v });
+              if (max) { if (v > a) a = v; } else { if (v < be) be = v; }
+            }
+            if (nd.ab) break;
+            it.sort((x,y) => max ? y.val-x.val : x.val-y.val); best = it;
+            if (Math.abs(best[0].val) > 40000 || Date.now() > dl) break;
+          }
+          if (diff === 1) { const p = best.slice(0, Math.min(6, best.length)); return { move: p[Math.floor(Math.random()*p.length)].move }; }
+          if (diff === 2) { const p = best.filter(x => Math.abs(x.val - best[0].val) <= 40); return { move: p[Math.floor(Math.random()*p.length)].move }; }
+          if (diff === 3) { const p = best.filter(x => Math.abs(x.val - best[0].val) <= 10); return { move: p[Math.floor(Math.random()*p.length)].move }; }
+          return { move: best[0].move };
+        }
+
+        return { createInitialState, cloneState, opponent: opp, findGeneral, isGeneralInCheck, generateLegalMoves, applyMoveToState, positionKey, formatNotation, toFEN, fromFEN, evaluateBoard, findBestMove };
+      }
+
+      const Engine = initXiangqiEngine();
+
+      // Web Worker AI
+      const AIWorker = (() => {
+        let w = null, rid = 0; const pend = new Map();
+        try {
+          w = new Worker(URL.createObjectURL(new Blob([`${initXiangqiEngine.toString()};const E=initXiangqiEngine();self.onmessage=e=>{const r=E.findBestMove(e.data.st,e.data.d,e.data.pc);self.postMessage({id:e.data.id,move:r.move});};`], { type: 'application/javascript' })));
+          w.onmessage = (e) => { const f = pend.get(e.data.id); if (f) { pend.delete(e.data.id); f(e.data); } };
+          w.onerror = () => { w = null; pend.forEach(f => f(null)); pend.clear(); };
+        } catch (_) { w = null; }
+        return { compute(st, d, pc) { if (!w) return new Promise(r => setTimeout(() => r(Engine.findBestMove(st,d,pc)), 25)); const id = ++rid; return new Promise(r => { pend.set(id, r); w.postMessage({ id, st, d, pc }); }); } };
+      })();
+
+      // =========================================================================
+      // 2. CONSTANTS, PUZZLES, SOUND & OPENING
+      // =========================================================================
+      const PUZZLES = [
+        { id:'p1', title:'Song Xa Đoạt Mạng', diff:'Dễ', goal:'Chiếu bí trong 2 nước', fen:'3ckn3/R5r2/4P4/9/9/4R4/9/9/9/5K3 w', hint:'Hi sinh Tốt hoặc Xe trái vào cung lộ 5.' },
+        { id:'p2', title:'Mã Hậu Pháo', diff:'Dễ', goal:'Chiếu bí trong 1 nước', fen:'3rkc3/8R/9/9/3N5/4C4/9/9/9/5K3 w', hint:'Nhảy Mã vào trung lộ làm ngòi cho Pháo.' },
+        { id:'p3', title:'Bạch Diện Thư Sinh', diff:'Trung bình', goal:'Chiếu bí trong 2 nước', fen:'2bk1a3/9/8R/9/2N6/9/9/9/2C6/4K4 w', hint:'Kéo Xe chiếu ép Tướng xuống rồi đưa Pháo vào.' },
+        { id:'p4', title:'Ngọa Tào Mã', diff:'Trung bình', goal:'Chiếu bí trong 2 nước', fen:'4ka2r/R8/9/5N3/R8/9/9/9/9/5K3 w', hint:'Nhảy Mã Ngọa Tào ép Tướng lệch cung rồi kéo Xe đáy.' },
+        { id:'p5', title:'Quải Giác Mã Sát', diff:'Khó', goal:'Chiếu bí trong 2 nước', fen:'3kac3/9/8R/9/R2N5/9/9/9/9/5K3 w', hint:'Nhảy Mã vào tâm chiếu ép Tướng lùi, rồi khóa bằng Xe trái.' },
+        { id:'p6', title:'Tam Tử Đoạt Mệnh', diff:'Siêu khó', goal:'Chiếu bí trong 3 nước', fen:'3akc3/1r6R/4P4/9/4R4/9/9/9/9/3K5 w', hint:'Liên hoàn thí quân vào hoa tâm cung Đen mở mặt Tướng.' }
+      ];
+      const HANZI = { r:{K:'帥',A:'仕',E:'相',H:'傌',R:'俥',C:'炮',P:'兵'}, b:{K:'將',A:'士',E:'象',H:'馬',R:'車',C:'砲',P:'卒'} };
+      const VIET = { K:'Tướng',A:'Sĩ',E:'Tượng',H:'Mã',R:'Xe',C:'Pháo',P:'Tốt' };
+      const MAT = { R:9, C:4.5, H:4, A:2, E:2, P:1 };
+      const THEMES = [
+        { bgOuter:'#c89b63', bgInner:'#e3bd87', line:'#4a2e16', river:'rgba(74,46,22,0.72)', pBg:'#fdf6e3', pRim:'#b5894f', rInk:'#b91c1c', bInk:'#1e293b' },
+        { bgOuter:'#d9be8b', bgInner:'#f3dfb6', line:'#5c4022', river:'rgba(92,64,34,0.72)', pBg:'#fffdf7', pRim:'#c4a46c', rInk:'#dc2626', bInk:'#0f172a' },
+        { bgOuter:'#94a3b8', bgInner:'#e2e8f0', line:'#334155', river:'rgba(51,65,85,0.7)', pBg:'#f8fafc', pRim:'#64748b', rInk:'#be123c', bInk:'#0f172a' }
+      ];
+
+      const Sound = (() => {
+        let ctx = null, muted = false;
+        function tone(f, t, d, v, s) {
+          if (muted) return;
+          if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (A) ctx = new A(); }
+          if (!ctx) return; if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+          const now = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = t; o.frequency.setValueAtTime(f, now); if (s) o.frequency.exponentialRampToValueAtTime(s, now + d);
+          g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.001, now + d);
+          o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + d);
+        }
+        return {
+          toggle() { muted = !muted; return muted; },
+          move() { tone(320,'triangle',0.065,0.24,140); tone(140,'sine',0.05,0.16,80); },
+          capture() { tone(220,'sawtooth',0.09,0.24,85); setTimeout(() => tone(420,'triangle',0.07,0.18,180), 20); },
+          check() { tone(620,'sine',0.12,0.22,540); setTimeout(() => tone(820,'sine',0.18,0.22,720), 95); },
+          msg() { tone(520,'sine',0.08,0.12,680); },
+          gameOver(won) { (won?[523,659,784,1046]:[392,349,311,261]).forEach((f,i) => setTimeout(() => tone(f,'triangle',0.22,0.18), i*110)); }
+        };
+      })();
+
+      function detectOpening(hist) {
+        if (!hist.length || initialCustomState) return initialCustomState ? 'Thế cờ tùy chỉnh' : 'Chưa xác định';
+        const m1 = hist[0].move, p1 = hist[0].stateBefore.board[m1.from.r][m1.from.c];
+        let n = '';
+        if (p1.type==='C'&&m1.to.c===4) n='Pháo Đầu'; else if (p1.type==='E'&&m1.to.c===4) n='Phi Tượng Cục';
+        else if (p1.type==='P'&&(m1.from.c===2||m1.from.c===6)) n='Tiên Nhân Chỉ Lộ'; else if (p1.type==='H') n='Khởi Mã Cục';
+        else if (p1.type==='C'&&(m1.to.c===3||m1.to.c===5)) n='Quá Cung Pháo'; else return 'Khai cuộc tự do';
+        if (!hist[1]) return n;
+        const m2 = hist[1].move, p2 = hist[1].stateBefore.board[m2.from.r][m2.from.c];
+        if (n === 'Pháo Đầu') {
+          if (p2.type==='C'&&m2.to.c===4) return ((m1.from.c===7&&m2.from.c===7)||(m1.from.c===1&&m2.from.c===1)) ? 'Thuận Pháo' : 'Nghịch Pháo';
+          if (p2.type==='H') return (hist[3] && hist[3].stateBefore.board[hist[3].move.from.r][hist[3].move.from.c].type==='H') ? 'Pháo Đầu đối Bình Phong Mã' : 'Pháo Đầu đối Mã';
+        }
+        return n;
+      }
+
+      // =========================================================================
+      // 3. CORE GAME STATE & ONLINE (PEERJS) STATE
+      // =========================================================================
+      let initialCustomState = null, gameState = Engine.createInitialState(), legalMoves = Engine.generateLegalMoves(gameState);
+      let history = [], positionCounts = {}, viewIndex = null;
+      let config = { mode: 'pve', difficulty: 2, playerSide: 'r', timeControl: 0, increment: 0, puzzleId: null };
+      let modalDraft = { mode: 'pve', difficulty: 2, sideChoice: 'r', timeControl: 0, increment: 0 };
+
+      let themeIdx = 0, useHanzi = true, showCoords = true, flipped = false;
+      let gameOver = false, aiBusy = false, aiToken = 0;
+      let selectedSq = null, selectedMoves = [], lastMove = null, hintMove = null;
+      let cursorSq = { r:7, c:4 }, cursorActive = false, dragState = null, animState = null, rafId = null;
+      let clocks = { r:0, b:0 }, clockIntervalId = null, stats = { w:0, d:0, l:0 }, solvedPuzzles = {};
+
+      // Online P2P state
+      const PEER_PREFIX = 'cotuong26-';
+      let net = { peer: null, conn: null, roomCode: '', isHost: false, myName: 'Bạn', oppName: 'Đối thủ', connected: false };
+
+      const canvas = document.getElementById('xiangqiCanvas'), ctx = canvas.getContext('2d');
+      const boardContainer = document.getElementById('boardContainer'), toastEl = document.getElementById('toast'), aiThinkingEl = document.getElementById('aiThinking');
+      let canvasW = 450, canvasH = 500, dpr = 1, padX = 28, padY = 28, cell = 48, toastTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg; toastEl.classList.remove('hidden','toast-enter'); void toastEl.offsetWidth; toastEl.classList.add('toast-enter');
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2400);
+      }
+
+      // =========================================================================
+      // 4. CANVAS RENDERING
+      // =========================================================================
+      const isReviewing = () => viewIndex !== null && viewIndex < history.length;
+      const getDispState = () => (viewIndex === null || viewIndex >= history.length) ? gameState : history[viewIndex].stateBefore;
+      const getDispLast = () => viewIndex === null ? lastMove : (viewIndex > 0 ? history[viewIndex - 1].move : null);
+
+      function resizeCanvas() {
+        const rect = boardContainer.getBoundingClientRect(); if (!rect.width) return;
+        canvasW = Math.max(250, Math.floor(rect.width)); canvasH = Math.round(canvasW * 10 / 9); dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(canvasW * dpr); canvas.height = Math.round(canvasH * dpr);
+        canvas.style.width = canvasW + 'px'; canvas.style.height = canvasH + 'px';
+        cell = showCoords ? Math.min(canvasW / 9.3, canvasH / 10.65) : Math.min(canvasW / 9.2, canvasH / 10.2);
+        padX = (canvasW - cell * 8) / 2; padY = (canvasH - cell * 9) / 2;
+        drawBoard();
+      }
+
+      const b2s = (r, c) => ({ x: padX + (flipped ? 8 - c : c) * cell, y: padY + (flipped ? 9 - r : r) * cell });
+      function s2b(x, y) {
+        const sc = Math.round((x - padX) / cell), sr = Math.round((y - padY) / cell);
+        if (sc < 0 || sc > 8 || sr < 0 || sr > 9 || Math.hypot(x - (padX + sc * cell), y - (padY + sr * cell)) > cell * 0.49) return null;
+        return { r: flipped ? 9 - sr : sr, c: flipped ? 8 - sc : sc };
+      }
+
+      function drawPiece(piece, cx, cy, rad, elev) {
+        const t = THEMES[themeIdx]; ctx.save();
+        ctx.shadowColor = elev ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.35)'; ctx.shadowBlur = elev ? 14 : 5; ctx.shadowOffsetY = elev ? 7 : 2.5;
+        const g = ctx.createRadialGradient(cx - rad*0.28, cy - rad*0.28, rad*0.12, cx, cy, rad);
+        g.addColorStop(0,'#fff'); g.addColorStop(0.75,t.pBg); g.addColorStop(1,t.pRim);
+        ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI*2); ctx.fillStyle = g; ctx.fill();
+        ctx.shadowColor = 'transparent'; ctx.lineWidth = Math.max(1.5, rad*0.08); ctx.strokeStyle = piece.color==='r' ? t.rInk : t.bInk; ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, rad*0.82, 0, Math.PI*2); ctx.lineWidth = Math.max(1, rad*0.045);
+        ctx.strokeStyle = piece.color==='r' ? 'rgba(185,28,28,0.45)' : 'rgba(30,41,59,0.42)'; ctx.stroke();
+        ctx.fillStyle = piece.color==='r' ? t.rInk : t.bInk; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        if (useHanzi) { ctx.font = `900 ${Math.round(rad*1.12)}px "Noto Serif SC",serif`; ctx.fillText(HANZI[piece.color][piece.type], cx, cy + rad*0.05); }
+        else { const l = VIET[piece.type]; ctx.font = `800 ${Math.round(rad*(l.length>=5?0.5:(l.length>=4?0.56:0.68)))}px Inter,sans-serif`; ctx.fillText(l, cx, cy + rad*0.03); }
+        ctx.restore();
+      }
+
+      function drawBrk(cx, cy, col, rad) {
+        const d = rad*1.06, l = rad*0.38; ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = Math.max(2.5, cell*0.06); ctx.lineCap = 'round';
+        for (const [dx,dy] of [[-1,-1],[1,-1],[-1,1],[1,1]]) { ctx.beginPath(); ctx.moveTo(cx+dx*d,cy+dy*(d-l)); ctx.lineTo(cx+dx*d,cy+dy*d); ctx.lineTo(cx+dx*(d-l),cy+dy*d); ctx.stroke(); }
+        ctx.restore();
+      }
+
+      function drawBoard() {
+        const t = THEMES[themeIdx], ds = getDispState(), dlm = getDispLast(), rev = isReviewing();
+        ctx.save(); ctx.scale(dpr, dpr);
+        ctx.fillStyle = t.bgOuter; ctx.fillRect(0, 0, canvasW, canvasH);
+        const m = cell * 0.14; ctx.fillStyle = t.bgInner; ctx.fillRect(padX-m, padY-m, cell*8+m*2, cell*9+m*2);
+        ctx.strokeStyle = t.line; ctx.lineWidth = Math.max(2.2, cell*0.055); ctx.strokeRect(padX-m, padY-m, cell*8+m*2, cell*9+m*2);
+        ctx.lineWidth = Math.max(1.1, cell*0.028);
+        for (let r = 0; r <= 9; r++) { ctx.beginPath(); ctx.moveTo(padX, padY+r*cell); ctx.lineTo(padX+cell*8, padY+r*cell); ctx.stroke(); }
+        for (let c = 0; c <= 8; c++) {
+          const x = padX + c*cell; ctx.beginPath();
+          if (c===0||c===8) { ctx.moveTo(x,padY); ctx.lineTo(x,padY+cell*9); }
+          else { ctx.moveTo(x,padY); ctx.lineTo(x,padY+cell*4); ctx.moveTo(x,padY+cell*5); ctx.lineTo(x,padY+cell*9); }
+          ctx.stroke();
+        }
+        [0,7].forEach(tr => { ctx.beginPath(); ctx.moveTo(padX+3*cell,padY+tr*cell); ctx.lineTo(padX+5*cell,padY+(tr+2)*cell); ctx.moveTo(padX+5*cell,padY+tr*cell); ctx.lineTo(padX+3*cell,padY+(tr+2)*cell); ctx.stroke(); });
+
+        ctx.fillStyle = t.river; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const ry = padY + 4.5*cell;
+        ctx.font = useHanzi ? `700 ${Math.round(cell*0.52)}px "Noto Serif SC",serif` : `700 ${Math.round(cell*0.34)}px Inter,sans-serif`;
+        ctx.fillText(useHanzi ? '楚 河' : 'SỞ HÀ', padX + 2*cell, ry);
+        ctx.fillText(useHanzi ? '漢 界' : 'HÁN GIỚI', padX + 6*cell, ry);
+
+        if (showCoords) {
+          ctx.font = `700 ${Math.max(10, Math.round(cell*0.25))}px Inter,sans-serif`;
+          for (let sc = 0; sc <= 8; sc++) {
+            ctx.fillText(String(flipped ? 9-sc : sc+1), padX + sc*cell, padY - cell*0.44);
+            ctx.fillText(String(flipped ? sc+1 : 9-sc), padX + sc*cell, padY + cell*9 + cell*0.44);
+          }
+        }
+        [[2,1],[2,7],[7,1],[7,7],[3,0],[3,2],[3,4],[3,6],[3,8],[6,0],[6,2],[6,4],[6,6],[6,8]].forEach(([r,c]) => {
+          const {x,y} = b2s(r,c), g = cell*0.1, l = cell*0.18, sc = flipped?8-c:c;
+          const cr = (dx,dy) => { ctx.beginPath(); ctx.moveTo(x+dx*g,y+dy*(g+l)); ctx.lineTo(x+dx*g,y+dy*g); ctx.lineTo(x+dx*(g+l),y+dy*g); ctx.stroke(); };
+          if (sc>0) { cr(-1,-1); cr(-1,1); } if (sc<8) { cr(1,-1); cr(1,1); }
+        });
+
+        const pr = cell * 0.43;
+        if (dlm) {
+          const p1 = b2s(dlm.from.r, dlm.from.c), p2 = b2s(dlm.to.r, dlm.to.c);
+          drawBrk(p1.x, p1.y, 'rgba(245,158,11,0.75)', pr*0.85); drawBrk(p2.x, p2.y, 'rgba(245,158,11,0.95)', pr);
+        }
+        if (Engine.isGeneralInCheck(ds.board, ds.turn)) {
+          const k = Engine.findGeneral(ds.board, ds.turn);
+          if (k) {
+            const kp = b2s(k.r, k.c), g = ctx.createRadialGradient(kp.x, kp.y, pr*0.4, kp.x, kp.y, pr*1.35);
+            g.addColorStop(0,'rgba(239,68,68,0.9)'); g.addColorStop(1,'rgba(239,68,68,0)');
+            ctx.fillStyle = g; ctx.beginPath(); ctx.arc(kp.x, kp.y, pr*1.35, 0, Math.PI*2); ctx.fill();
+          }
+        }
+        if (!rev && cursorActive) { const cp = b2s(cursorSq.r, cursorSq.c); drawBrk(cp.x, cp.y, '#38bdf8', pr); }
+        if (!rev && selectedSq) { const sp = b2s(selectedSq.r, selectedSq.c); drawBrk(sp.x, sp.y, '#10b981', pr*1.05); }
+
+        for (let r = 0; r < 10; r++) for (let c = 0; c < 9; c++) {
+          const p = ds.board[r][c]; if (!p) continue;
+          if (!rev && dragState?.moved && dragState.from.r===r && dragState.from.c===c) continue;
+          if (!rev && animState && animState.to.r===r && animState.to.c===c) continue;
+          const pos = b2s(r, c); drawPiece(p, pos.x, pos.y, pr, false);
+        }
+
+        if (!rev && selectedSq && selectedMoves.length) {
+          for (const mv of selectedMoves) {
+            const mp = b2s(mv.to.r, mv.to.c); ctx.save();
+            if (mv.capture) { ctx.strokeStyle='rgba(16,185,129,0.92)'; ctx.lineWidth=Math.max(3,cell*0.08); ctx.beginPath(); ctx.arc(mp.x,mp.y,pr*1.04,0,Math.PI*2); ctx.stroke(); }
+            else { ctx.fillStyle='rgba(16,185,129,0.85)'; ctx.beginPath(); ctx.arc(mp.x,mp.y,cell*0.14,0,Math.PI*2); ctx.fill(); }
+            ctx.restore();
+          }
+        }
+        if (!rev && hintMove) {
+          const p1 = b2s(hintMove.from.r, hintMove.from.c), p2 = b2s(hintMove.to.r, hintMove.to.c), ang = Math.atan2(p2.y-p1.y, p2.x-p1.x), hl = cell*0.34;
+          ctx.save(); ctx.strokeStyle='rgba(245,158,11,0.88)'; ctx.fillStyle='rgba(245,158,11,0.94)'; ctx.lineWidth=Math.max(5,cell*0.14); ctx.lineCap='round';
+          ctx.beginPath(); ctx.moveTo(p1.x,p1.y); ctx.lineTo(p2.x-Math.cos(ang)*hl*0.7,p2.y-Math.sin(ang)*hl*0.7); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(p2.x,p2.y); ctx.lineTo(p2.x-hl*Math.cos(ang-Math.PI/6),p2.y-hl*Math.sin(ang-Math.PI/6)); ctx.lineTo(p2.x-hl*Math.cos(ang+Math.PI/6),p2.y-hl*Math.sin(ang+Math.PI/6)); ctx.closePath(); ctx.fill(); ctx.restore();
+        }
+        if (!rev && animState) {
+          const tt = Math.min(1, (performance.now()-animState.start)/animState.dur), e = 1-Math.pow(1-tt,3);
+          const p1 = b2s(animState.from.r, animState.from.c), p2 = b2s(animState.to.r, animState.to.c);
+          drawPiece(animState.piece, p1.x+(p2.x-p1.x)*e, p1.y+(p2.y-p1.y)*e, pr, true);
+        }
+        if (!rev && dragState?.moved) drawPiece(dragState.piece, dragState.x, dragState.y, pr*1.08, true);
+        ctx.restore();
+      }
+
+      function animateMove(piece, from, to, onDone) {
+        if (rafId) cancelAnimationFrame(rafId);
+        animState = { piece, from, to, start: performance.now(), dur: 165 };
+        const step = () => { drawBoard(); if (animState && performance.now()-animState.start < animState.dur) rafId = requestAnimationFrame(step); else { animState=null; rafId=null; drawBoard(); if (onDone) onDone(); } };
+        rafId = requestAnimationFrame(step);
+      }
+
+      // =========================================================================
+      // 5. ONLINE MULTIPLAYER (PEERJS WEBRTC)
+      // =========================================================================
+      function genRoomCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let s = ''; for (let i = 0; i < 4; i++) s += chars[Math.floor(Math.random()*chars.length)];
+        return s;
+      }
+
+      function getInviteLink() {
+        const base = location.origin + location.pathname;
+        return location.protocol === 'file:' ? `Mã phòng Cờ Tướng: ${net.roomCode}` : `${base}?room=${net.roomCode}`;
+      }
+
+      function addChatMsg(sender, text, isSelf, isSys = false) {
+        const box = document.getElementById('chatMessages');
+        const div = document.createElement('div');
+        if (isSys) {
+          div.className = 'text-center text-[11px] text-amber-300/90 italic';
+          div.textContent = text;
+        } else {
+          div.className = isSelf ? 'text-right' : 'text-left';
+          const span = document.createElement('span');
+          span.className = `inline-block px-2.5 py-1 rounded-xl max-w-[85%] break-words ${isSelf ? 'bg-emerald-600/30 text-emerald-100 border border-emerald-500/30' : 'bg-slate-800 text-slate-100 border border-slate-700'}`;
+          span.textContent = isSelf ? text : `${sender}: ${text}`;
+          div.appendChild(span);
+        }
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function sendNet(payload) {
+        if (net.conn && net.conn.open) net.conn.send(payload);
+      }
+
+      function cleanupOnline(silent = false) {
+        if (net.conn) { try { net.conn.close(); } catch (_) {} net.conn = null; }
+        if (net.peer) { try { net.peer.destroy(); } catch (_) {} net.peer = null; }
+        net.connected = false; net.roomCode = '';
+        document.getElementById('hostWaitingBox').classList.add('hidden');
+        document.getElementById('joinStatus').classList.add('hidden');
+        if (!silent && config.mode === 'online') {
+          startNewGame({ mode:'pve', difficulty:2, playerSide:'r', timeControl:0, increment:0, puzzleId:null });
+          showToast('Đã rời phòng chơi Online');
+        }
+      }
+
+      function wireConnection(conn) {
+        net.conn = conn;
+        conn.on('open', () => {
+          net.connected = true;
+          document.getElementById('modalOnline').classList.add('hidden');
+          document.getElementById('chatMessages').innerHTML = '';
+          addChatMsg('', `Kết nối thành công! Phòng ${net.roomCode}`, false, true);
+          if (net.isHost) {
+            const side = document.getElementById('selHostSide').value;
+            const tc = Number(document.getElementById('selHostTime').value) || 0;
+            sendNet({ type: 'init', hostName: net.myName, hostSide: side, timeControl: tc });
+            startNewGame({ mode:'online', difficulty:2, playerSide: side, timeControl: tc, increment: 0, puzzleId: null });
+          }
+          updateUI();
+        });
+
+        conn.on('data', (data) => {
+          if (!data || !data.type) return;
+          if (data.type === 'init') {
+            net.oppName = data.hostName || 'Chủ phòng';
+            const mySide = data.hostSide === 'r' ? 'b' : 'r';
+            sendNet({ type: 'hello', guestName: net.myName });
+            startNewGame({ mode:'online', difficulty:2, playerSide: mySide, timeControl: data.timeControl || 0, increment: 0, puzzleId: null });
+            showToast(`Đã vào phòng đấu với ${net.oppName}!`);
+          } else if (data.type === 'hello') {
+            net.oppName = data.guestName || 'Khách';
+            showToast(`${net.oppName} đã vào phòng! Trận đấu bắt đầu!`);
+            updateUI();
+          } else if (data.type === 'move') {
+            if (data.clocks) clocks = data.clocks;
+            const match = legalMoves.find(m => m.from.r===data.move.from.r && m.from.c===data.move.from.c && m.to.r===data.move.to.r && m.to.c===data.move.to.c);
+            if (match) executeMove(match, false, true);
+          } else if (data.type === 'chat') {
+            Sound.msg();
+            addChatMsg(net.oppName, data.text, false);
+            showToast(`💬 ${net.oppName}: ${data.text}`);
+          } else if (data.type === 'resign') {
+            const winner = config.playerSide;
+            endGame('Đối thủ đầu hàng! 🏆', `${net.oppName} đã nhận thua`, winner==='r'?'1 - 0':'0 - 1', '🏆', true);
+          } else if (data.type === 'draw_offer') {
+            if (!gameOver && confirm(`${net.oppName} muốn xin hòa ván này. Bạn có đồng ý không?`)) {
+              sendNet({ type: 'draw_accept' });
+              endGame('Hòa cờ! 🤝', 'Hai bên đồng ý hòa', '½ - ½', '🤝', false);
+            } else {
+              sendNet({ type: 'draw_decline' });
+            }
+          } else if (data.type === 'draw_accept') {
+            endGame('Hòa cờ! 🤝', `${net.oppName} đã đồng ý hòa`, '½ - ½', '🤝', false);
+          } else if (data.type === 'draw_decline') {
+            showToast(`${net.oppName} từ chối xin hòa — tiếp tục đánh!`);
+          } else if (data.type === 'rematch') {
+            document.getElementById('modalGameOver').classList.add('hidden');
+            const swapped = config.playerSide === 'r' ? 'b' : 'r';
+            startNewGame({ ...config, playerSide: swapped });
+            addChatMsg('', 'Bắt đầu ván tái đấu (đã đổi màu quân)!', false, true);
+            showToast('🔄 Bắt đầu ván tái đấu!');
+          }
+        });
+
+        conn.on('close', () => {
+          net.connected = false;
+          if (config.mode === 'online') {
+            addChatMsg('', `${net.oppName} đã ngắt kết nối.`, false, true);
+            showToast(`⚠️ ${net.oppName} đã rời phòng`);
+            updateUI();
+          }
+        });
+      }
+
+      function hostCreateRoom() {
+        if (typeof Peer === 'undefined') { showToast('Lỗi tải thư viện mạng (PeerJS). Kiểm tra kết nối Internet!'); return; }
+        cleanupOnline(true);
+        net.myName = (document.getElementById('inpNick').value.trim() || 'Chủ phòng').slice(0, 20);
+        try { localStorage.setItem('xiangqi_nick', net.myName); } catch (_) {}
+        net.isHost = true;
+        net.roomCode = genRoomCode();
+        document.getElementById('hostCodeDisplay').textContent = net.roomCode;
+        document.getElementById('hostWaitingBox').classList.remove('hidden');
+        document.getElementById('localFileWarn').classList.toggle('hidden', location.protocol !== 'file:');
+        document.getElementById('hostWaitStatus').textContent = '⏳ Đang khởi tạo phòng...';
+
+        net.peer = new Peer(PEER_PREFIX + net.roomCode.toLowerCase(), {
+          config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] }
+        });
+        net.peer.on('open', () => {
+          document.getElementById('hostWaitStatus').textContent = '⏳ Đang chờ bạn bè vào phòng...';
+        });
+        net.peer.on('connection', (conn) => {
+          if (net.conn && net.conn.open) { conn.close(); return; }
+          wireConnection(conn);
+        });
+        net.peer.on('error', (err) => {
+          if (err.type === 'unavailable-id') hostCreateRoom();
+          else document.getElementById('hostWaitStatus').textContent = '⚠️ Lỗi mạng: ' + err.type;
+        });
+      }
+
+      function guestJoinRoom() {
+        if (typeof Peer === 'undefined') { showToast('Lỗi tải thư viện mạng!'); return; }
+        const code = document.getElementById('inpJoinCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (code.length < 4) { showToast('Vui lòng nhập đủ mã phòng 4 ký tự!'); return; }
+        cleanupOnline(true);
+        net.myName = (document.getElementById('inpNick').value.trim() || 'Khách').slice(0, 20);
+        try { localStorage.setItem('xiangqi_nick', net.myName); } catch (_) {}
+        net.isHost = false; net.roomCode = code;
+        const js = document.getElementById('joinStatus');
+        js.textContent = `⏳ Đang kết nối vào phòng ${code}...`; js.classList.remove('hidden');
+
+        net.peer = new Peer(undefined, {
+          config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] }
+        });
+        net.peer.on('open', () => {
+          const conn = net.peer.connect(PEER_PREFIX + code.toLowerCase(), { reliable: true });
+          wireConnection(conn);
+        });
+        net.peer.on('error', (err) => {
+          js.textContent = err.type === 'peer-unavailable'
+            ? `❌ Không tìm thấy phòng "${code}". Kiểm tra lại mã hoặc chủ phòng đã thoát!`
+            : `⚠️ Lỗi kết nối: ${err.type}`;
+        });
+      }
+
+      // =========================================================================
+      // 6. GAME FLOW, CLOCKS, REPLAY & UI
+      // =========================================================================
+      function isHumanTurn() {
+        if (gameOver || aiBusy || isReviewing()) return false;
+        if (config.mode === 'pvp') return true;
+        if (config.mode === 'online') return net.connected && gameState.turn === config.playerSide;
+        return gameState.turn === config.playerSide;
+      }
+
+      function executeMove(move, skipAnim = false, fromRemote = false) {
+        const mover = gameState.turn;
+        const before = Engine.cloneState(gameState), pc = before.board[move.from.r][move.from.c];
+        const next = Engine.applyMoveToState(gameState, move), nl = Engine.generateLegalMoves(next);
+        const note = Engine.formatNotation(before, move, next, nl), key = Engine.positionKey(next);
+
+        history.push({ stateBefore: before, move, notation: note, posKey: key });
+        positionCounts[key] = (positionCounts[key] || 0) + 1;
+        if (config.timeControl > 0 && config.increment > 0) clocks[mover] += config.increment;
+
+        gameState = next; legalMoves = nl; lastMove = move; viewIndex = null;
+        selectedSq = null; selectedMoves = []; hintMove = null;
+
+        if (config.mode === 'online' && !fromRemote) {
+          sendNet({ type: 'move', move: { from: move.from, to: move.to }, clocks });
+        }
+
+        if (Engine.isGeneralInCheck(gameState.board, gameState.turn)) { Sound.check(); if (nl.length) showToast('Chiếu tướng!'); }
+        else if (move.capture) Sound.capture(); else Sound.move();
+
+        const done = () => {
+          updateUI();
+          const ended = checkGameEnd();
+          if (!ended && (config.mode === 'pve' || config.mode === 'puzzle') && gameState.turn !== config.playerSide) scheduleAI();
+        };
+        if (skipAnim) { drawBoard(); done(); } else animateMove(pc, move.from, move.to, done);
+      }
+
+      function checkGameEnd() {
+        const key = Engine.positionKey(gameState);
+        if (!legalMoves.length) {
+          const w = Engine.opponent(gameState.turn), chk = Engine.isGeneralInCheck(gameState.board, gameState.turn);
+          const won = config.mode === 'pvp' || w === config.playerSide;
+          if (config.mode === 'puzzle') {
+            if (w === 'r') { solvedPuzzles[config.puzzleId] = true; try { localStorage.setItem('xiangqi_puzzles_v1', JSON.stringify(solvedPuzzles)); } catch(_){} endGame('Giải thế thành công! 🎉','Bạn đã chiếu bí tuyệt đẹp!','1 - 0','🧩',true); }
+            else endGame('Thất bại!','Hãy thử lại nhé!','0 - 1','將',false);
+            return true;
+          }
+          if (config.mode === 'pve') { w === config.playerSide ? stats.w++ : stats.l++; try { localStorage.setItem('xiangqi_stats_v1', JSON.stringify(stats)); } catch(_){} }
+          endGame(chk ? 'Chiếu bí!' : 'Khốn bí!', w === 'r' ? 'Bên Đỏ giành chiến thắng' : 'Bên Đen giành chiến thắng', w === 'r' ? '1 - 0' : '0 - 1', won ? '🏆' : '將', won);
+          return true;
+        }
+        if ((positionCounts[key]||0) >= 3) { endGame('Hòa cờ!','Lặp lại thế cờ 3 lần','½ - ½','🤝',false); return true; }
+        if (gameState.halfMoveClock >= 120) { endGame('Hòa cờ!','Luật 60 nước không ăn quân','½ - ½','🤝',false); return true; }
+        return false;
+      }
+
+      function endGame(title, reason, result, icon, won) {
+        gameOver = true; stopClock(); aiToken++; aiBusy = false; aiThinkingEl.classList.add('hidden');
+        Sound.gameOver(won); updateUI();
+        document.getElementById('gameOverIcon').textContent = icon;
+        document.getElementById('gameOverTitle').textContent = title;
+        document.getElementById('gameOverReason').textContent = reason;
+        document.getElementById('statMoves').textContent = String(Math.ceil(history.length / 2));
+        document.getElementById('statResult').textContent = result;
+        document.getElementById('btnPlayAgain').textContent = config.mode === 'online' ? '🔄 Tái đấu (Đổi bên)' : (config.mode === 'puzzle' && won ? 'Thế tiếp theo →' : 'Chơi ván mới');
+        document.getElementById('modalGameOver').classList.remove('hidden');
+      }
+
+      async function scheduleAI() {
+        if (gameOver) return;
+        const tk = ++aiToken; aiBusy = true; aiThinkingEl.classList.remove('hidden'); updateUI();
+        await new Promise(r => setTimeout(r, 170));
+        if (tk !== aiToken || gameOver) return;
+        const res = await AIWorker.compute(gameState, config.mode === 'puzzle' ? 4 : config.difficulty, positionCounts);
+        if (tk !== aiToken || gameOver) { aiBusy = false; aiThinkingEl.classList.add('hidden'); return; }
+        aiBusy = false; aiThinkingEl.classList.add('hidden');
+        if (res?.move) executeMove(res.move, false); else updateUI();
+      }
+
+      const fmtClk = (s) => `${String(Math.floor(Math.max(0,s)/60)).padStart(2,'0')}:${String(Math.max(0,s)%60).padStart(2,'0')}`;
+      function stopClock() { if (clockIntervalId) { clearInterval(clockIntervalId); clockIntervalId = null; } }
+      function startClock() {
+        stopClock(); if (config.timeControl <= 0) return;
+        clockIntervalId = setInterval(() => {
+          if (gameOver || (config.mode === 'online' && !net.connected)) return;
+          clocks[gameState.turn] = Math.max(0, clocks[gameState.turn] - 1); updateClocksUI();
+          if (clocks[gameState.turn] <= 0) {
+            const w = Engine.opponent(gameState.turn);
+            endGame('Hết giờ!', w==='r'?'Bên Đỏ thắng do Đen hết giờ':'Bên Đen thắng do Đỏ hết giờ', w==='r'?'1 - 0':'0 - 1', '⏱️', config.mode==='pvp'||w===config.playerSide);
+          }
+        }, 1000);
+      }
+
+      function updateClocksUI() {
+        const tc = flipped?'r':'b', bc = flipped?'b':'r';
+        const te = document.getElementById('topClock'), be = document.getElementById('bottomClock');
+        if (config.timeControl <= 0) { te.classList.add('hidden'); be.classList.add('hidden'); return; }
+        te.classList.remove('hidden'); be.classList.remove('hidden');
+        te.textContent = fmtClk(clocks[tc]); be.textContent = fmtClk(clocks[bc]);
+      }
+
+      function setViewIndex(idx) {
+        viewIndex = (idx === null || idx >= history.length) ? null : Math.max(0, idx);
+        selectedSq = null; selectedMoves = []; hintMove = null; updateUI(); drawBoard();
+      }
+
+      function updateUI() {
+        const dn = {1:'Dễ',2:'Trung bình',3:'Khó',4:'Siêu khó'}, dd = {1:'Tập sự',2:'Phong trào',3:'Cao thủ',4:'Kỳ vương'};
+        const ds = getDispState(), rev = isReviewing(), isOn = config.mode === 'online';
+
+        document.getElementById('onlineBanner').classList.toggle('hidden', !isOn);
+        document.getElementById('onlineChatCard').classList.toggle('hidden', !isOn);
+        document.getElementById('evalWrap').classList.toggle('hidden', isOn); // Hide engine eval during fair PvP online
+        if (isOn) {
+          document.getElementById('onlineRoomBadge').textContent = net.roomCode;
+          document.getElementById('onlineConnText').textContent = net.connected ? `Đang đấu với ${net.oppName}` : 'Mất kết nối';
+          document.getElementById('modeSubtitle').textContent = `Đấu Online • Phòng ${net.roomCode}`;
+        }
+
+        const puz = config.mode === 'puzzle' ? PUZZLES.find(x => x.id === config.puzzleId) : null;
+        document.getElementById('puzzleBanner').classList.toggle('hidden', !puz);
+        if (puz) {
+          document.getElementById('puzzleTitle').textContent = `🧩 ${puz.title}`;
+          document.getElementById('puzzleBadge').textContent = puz.diff;
+          document.getElementById('puzzleGoal').textContent = `Đỏ đi trước • ${puz.goal}`;
+          document.getElementById('modeSubtitle').textContent = `Cờ Thế • ${puz.title}`;
+        } else if (!isOn) {
+          document.getElementById('modeSubtitle').textContent = config.mode==='pve' ? `Đấu với Máy • ${dn[config.difficulty]}` : '2 Người chơi cùng máy';
+        }
+
+        document.getElementById('openingName').textContent = `Khai cuộc: ${detectOpening(history)}`;
+        document.getElementById('statsBadge').textContent = `${stats.w}W-${stats.d}D-${stats.l}L`;
+        document.getElementById('liveDifficultyCard').classList.toggle('hidden', config.mode !== 'pve');
+        document.getElementById('liveDiffDesc').textContent = dd[config.difficulty];
+        document.querySelectorAll('.live-diff').forEach(b => {
+          const on = Number(b.dataset.liveDiff) === config.difficulty;
+          b.className = `live-diff px-1.5 py-1.5 rounded-lg border text-[11px] sm:text-xs font-semibold transition whitespace-nowrap ${on?'bg-amber-500/20 border-amber-400 text-amber-200':'bg-slate-800/80 border-slate-700 text-slate-300'}`;
+        });
+
+        const tc = flipped?'r':'b', bc = flipped?'b':'r';
+        const lbl = (c) => {
+          const vn = c==='r'?'Đỏ':'Đen';
+          if (isOn) return c===config.playerSide ? `${net.myName} (${vn})` : `${net.oppName} (${vn})`;
+          if (config.mode==='pvp') return `Người chơi (${vn})`;
+          if (config.mode==='puzzle') return c==='r' ? 'Bạn (Đỏ)' : 'Thế cờ AI (Đen)';
+          return c===config.playerSide ? `Bạn (${vn})` : `Máy • ${dn[config.difficulty]} (${vn})`;
+        };
+        const ava = (c) => (isOn || config.mode==='pvp') ? (c==='r'?'🔴':'⚫') : (c===config.playerSide?'👤':'🤖');
+        document.getElementById('topName').textContent = lbl(tc); document.getElementById('bottomName').textContent = lbl(bc);
+        document.getElementById('topAvatar').textContent = ava(tc); document.getElementById('bottomAvatar').textContent = ava(bc);
+        document.getElementById('topTurnDot').classList.toggle('hidden', gameOver || ds.turn !== tc);
+        document.getElementById('bottomTurnDot').classList.toggle('hidden', gameOver || ds.turn !== bc);
+
+        // Captured
+        const start = {R:2,C:2,H:2,A:2,E:2,P:5}, cur = {r:{R:0,C:0,H:0,A:0,E:0,P:0},b:{R:0,C:0,H:0,A:0,E:0,P:0}};
+        let rM = 0, bM = 0;
+        for (let r=0;r<10;r++) for (let c=0;c<9;c++) { const p = ds.board[r][c]; if (!p||p.type==='K') continue; cur[p.color][p.type]++; p.color==='r'?rM+=MAT[p.type]:bM+=MAT[p.type]; }
+        const drawCap = (id, col) => {
+          const list = [], adv = col==='r' ? rM-bM : bM-rM;
+          if (!initialCustomState) for (const t of ['R','C','H','A','E','P']) for (let i=0;i<Math.max(0,start[t]-cur[col==='r'?'b':'r'][t]);i++) list.push({color:col==='r'?'b':'r',type:t});
+          let h = list.map(p => `<span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] font-bold border ${p.color==='r'?'bg-red-950/60 border-red-500/40 text-red-300':'bg-slate-800 border-slate-600 text-slate-300'}">${useHanzi?HANZI[p.color][p.type]:VIET[p.type][0]}</span>`).join('');
+          if (adv > 0) h += `<span class="ml-1 px-1.5 py-0.5 rounded bg-slate-700/80 text-[10px] font-bold text-amber-300">+${Number.isInteger(adv)?adv:adv.toFixed(1)}</span>`;
+          document.getElementById(id).innerHTML = h;
+        };
+        drawCap('topCaptured', tc); drawCap('bottomCaptured', bc);
+
+        // Status
+        const sd = document.getElementById('statusDot'), st = document.getElementById('statusTitle'), sdet = document.getElementById('statusDetail');
+        if (rev) { sd.className='w-3 h-3 rounded-full bg-sky-400 shrink-0'; st.textContent=`Xem lại nước ${viewIndex}`; sdet.textContent='Nhấn "Hiện tại" để tiếp tục'; }
+        else if (gameOver) { sd.className='w-3 h-3 rounded-full bg-amber-400 shrink-0'; st.textContent='Ván đấu đã kết thúc'; sdet.textContent='Nhấn "Chơi tiếp" hoặc "Ván mới"'; }
+        else {
+          const isR = ds.turn === 'r';
+          sd.className = isR ? 'w-3 h-3 rounded-full bg-red-500 ring-2 ring-red-300/60 shrink-0' : 'w-3 h-3 rounded-full bg-slate-900 ring-2 ring-slate-400 shrink-0';
+          st.textContent = isOn ? (ds.turn === config.playerSide ? 'Lượt của BẠN!' : `Đang chờ ${net.oppName}...`) : (isR ? 'Lượt bên Đỏ' : 'Lượt bên Đen');
+          sdet.textContent = Engine.isGeneralInCheck(ds.board, ds.turn) ? '⚠️ Tướng đang bị chiếu!' : (aiBusy ? 'Máy đang tính...' : 'Chọn quân để đi hoặc kéo thả');
+        }
+        document.getElementById('moveCounterBadge').textContent = `Nước ${ds.fullMoveNumber}`;
+
+        // Eval bar
+        const raw = Engine.evaluateBoard(ds.board) / 100, cl = Math.max(-12, Math.min(12, raw));
+        document.getElementById('evalBlack').style.height = `${(100 - (50 + (cl/12)*45)).toFixed(1)}%`;
+        const et = document.getElementById('evalText'); et.textContent = (raw>0?'+':'') + raw.toFixed(1);
+        et.style.bottom = raw>=0?'4px':'auto'; et.style.top = raw<0?'4px':'auto';
+
+        // Replay & History
+        document.getElementById('replayBadge').classList.toggle('hidden', !rev);
+        document.getElementById('replayStepText').textContent = String(viewIndex || 0);
+        document.getElementById('replayActionBar').classList.toggle('hidden', !rev);
+        document.getElementById('btnBranchHere').classList.toggle('hidden', isOn);
+        const ci = viewIndex === null ? history.length : viewIndex;
+        document.getElementById('btnRepFirst').disabled = ci === 0; document.getElementById('btnRepPrev').disabled = ci === 0;
+        document.getElementById('btnRepNext').disabled = ci >= history.length; document.getElementById('btnRepLast').disabled = ci >= history.length;
+
+        const he = document.getElementById('moveHistoryList');
+        if (!history.length) he.innerHTML = `<div class="h-full flex items-center justify-center text-slate-500 text-xs font-sans">Chưa có nước đi nào. Bên Đỏ đi trước!</div>`;
+        else {
+          let rows = '';
+          for (let i=0;i<history.length;i+=2) {
+            const num = Math.floor(i/2)+1, rM = history[i]?.notation||'', bM = history[i+1]?.notation||'';
+            rows += `<div class="grid grid-cols-12 items-center px-1.5 py-0.5 rounded-lg ${num%2===0?'bg-slate-800/40':''}">
+              <span class="col-span-2 text-slate-500 text-xs">${num}.</span>
+              <button type="button" data-step="${i+1}" class="hist-step col-span-5 text-left px-1.5 py-0.5 rounded truncate hover:bg-slate-700/70 ${ci===i+1?'bg-red-500/30 text-red-100 font-bold':'text-red-200/90'}">${rM}</button>
+              ${bM ? `<button type="button" data-step="${i+2}" class="hist-step col-span-5 text-left px-1.5 py-0.5 rounded truncate hover:bg-slate-700/70 ${ci===i+2?'bg-amber-500/30 text-amber-100 font-bold':'text-slate-300'}">${bM}</button>` : '<span class="col-span-5"></span>'}
+            </div>`;
+          }
+          he.innerHTML = rows; if (!rev) he.scrollTop = he.scrollHeight;
+        }
+
+        document.getElementById('btnUndo').disabled = history.length === 0 || aiBusy || isOn;
+        document.getElementById('btnHint').disabled = gameOver || !isHumanTurn() || isOn;
+        document.getElementById('btnResign').disabled = gameOver || config.mode === 'puzzle';
+        updateClocksUI();
+      }
+
+      // =========================================================================
+      // 7. INPUT & GAME CONTROLS
+      // =========================================================================
+      function tryMoveOrSelect(sq, fromDrag = false) {
+        if (!sq) return;
+        if (isReviewing()) { showToast('Đang xem lại — bấm "Hiện tại" để chơi tiếp'); return; }
+        if (!isHumanTurn()) return;
+        if (selectedSq) { const m = selectedMoves.find(x => x.to.r===sq.r && x.to.c===sq.c); if (m) { executeMove(m, fromDrag); return; } }
+        const p = gameState.board[sq.r][sq.c];
+        if (p && p.color === gameState.turn) {
+          if (selectedSq && selectedSq.r===sq.r && selectedSq.c===sq.c && !fromDrag) { selectedSq = null; selectedMoves = []; }
+          else { selectedSq = { r:sq.r, c:sq.c }; selectedMoves = legalMoves.filter(m => m.from.r===sq.r && m.from.c===sq.c); }
+        } else { selectedSq = null; selectedMoves = []; }
+        drawBoard();
+      }
+
+      const pt = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+      canvas.addEventListener('pointerdown', (e) => {
+        if (isReviewing()) { showToast('Đang xem lại — bấm "Hiện tại" để chơi tiếp'); return; }
+        if (!isHumanTurn()) return;
+        cursorActive = false; const p0 = pt(e), sq = s2b(p0.x, p0.y); if (!sq) return;
+        if (selectedSq && selectedMoves.some(m => m.to.r===sq.r && m.to.c===sq.c)) { tryMoveOrSelect(sq, false); return; }
+        const pc = gameState.board[sq.r][sq.c];
+        if (pc && pc.color === gameState.turn) {
+          selectedSq = sq; selectedMoves = legalMoves.filter(m => m.from.r===sq.r && m.from.c===sq.c);
+          dragState = { from: sq, piece: pc, sx: p0.x, sy: p0.y, x: p0.x, y: p0.y, moved: false };
+          canvas.setPointerCapture(e.pointerId); drawBoard();
+        } else { selectedSq = null; selectedMoves = []; drawBoard(); }
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dragState) return; const p0 = pt(e);
+        if (!dragState.moved && Math.hypot(p0.x-dragState.sx, p0.y-dragState.sy) > 6) dragState.moved = true;
+        dragState.x = p0.x; dragState.y = p0.y; if (dragState.moved) drawBoard();
+      });
+      canvas.addEventListener('pointerup', (e) => {
+        if (!dragState) return; const mv = dragState.moved, p0 = pt(e); dragState = null;
+        if (mv) { const dr = s2b(p0.x, p0.y); if (dr && selectedMoves.some(m => m.to.r===dr.r && m.to.c===dr.c)) { tryMoveOrSelect(dr, true); return; } }
+        drawBoard();
+      });
+      canvas.addEventListener('pointercancel', () => { dragState = null; drawBoard(); });
+
+      function startNewGame(newCfg, custom = null) {
+        aiToken++; stopClock(); if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        animState = null; dragState = null; aiBusy = false; aiThinkingEl.classList.add('hidden');
+        if (newCfg.mode !== 'online' && config.mode === 'online') cleanupOnline(true);
+
+        config = { ...newCfg };
+        initialCustomState = custom ? Engine.cloneState(custom) : null;
+        gameState = custom ? Engine.cloneState(custom) : Engine.createInitialState();
+        legalMoves = Engine.generateLegalMoves(gameState);
+        history = []; positionCounts = {}; positionCounts[Engine.positionKey(gameState)] = 1;
+        viewIndex = null; gameOver = false; selectedSq = null; selectedMoves = []; lastMove = null; hintMove = null;
+        flipped = ((config.mode === 'pve' || config.mode === 'online') && config.playerSide === 'b');
+        clocks = { r: config.timeControl, b: config.timeControl };
+        if (config.timeControl > 0) startClock();
+        updateUI(); drawBoard();
+        if ((config.mode === 'pve' || config.mode === 'puzzle') && gameState.turn !== config.playerSide) scheduleAI();
+      }
+
+      function startPuzzle(id) {
+        const p = PUZZLES.find(x => x.id === id); if (!p) return;
+        const r = Engine.fromFEN(p.fen); if (r.error) return;
+        document.getElementById('modalPuzzles').classList.add('hidden'); document.getElementById('modalGameOver').classList.add('hidden');
+        startNewGame({ mode:'puzzle', difficulty:4, playerSide:'r', timeControl:0, increment:0, puzzleId:p.id }, r.state);
+        showToast(`🧩 ${p.title}: ${p.goal}`);
+      }
+
+      function copyTxt(text, msg) {
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fbCopy(text, msg));
+        else fbCopy(text, msg);
+      }
+      function fbCopy(text, msg) {
+        const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;opacity:0';
+        document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); showToast(msg); } catch(_){} document.body.removeChild(ta);
+      }
+
+      function shareInvite() {
+        const link = getInviteLink();
+        if (navigator.share && location.protocol !== 'file:') {
+          navigator.share({ title: 'Chơi Cờ Tướng cùng mình!', text: `Vào phòng ${net.roomCode} đấu Cờ Tướng với mình nhé!`, url: link }).catch(() => {});
+        } else {
+          copyTxt(link, 'Đã chép link/mã mời — dán vào Zalo gửi bạn bè ngay!');
+        }
+      }
+
+      // Wire All Buttons
+      const switchOnlineTab = (tab) => {
+        const isC = tab === 'create';
+        document.getElementById('paneCreateRoom').classList.toggle('hidden', !isC);
+        document.getElementById('paneJoinRoom').classList.toggle('hidden', isC);
+        document.getElementById('tabCreateRoom').className = `py-2 rounded-xl border text-xs sm:text-sm font-bold transition ${isC?'bg-emerald-500/20 border-emerald-400 text-emerald-200':'bg-slate-800 border-slate-700 text-slate-300'}`;
+        document.getElementById('tabJoinRoom').className = `py-2 rounded-xl border text-xs sm:text-sm font-bold transition ${!isC?'bg-emerald-500/20 border-emerald-400 text-emerald-200':'bg-slate-800 border-slate-700 text-slate-300'}`;
+      };
+
+      document.getElementById('btnOnline').addEventListener('click', () => { switchOnlineTab('create'); document.getElementById('modalOnline').classList.remove('hidden'); });
+      document.getElementById('btnCloseOnline').addEventListener('click', () => document.getElementById('modalOnline').classList.add('hidden'));
+      document.getElementById('tabCreateRoom').addEventListener('click', () => switchOnlineTab('create'));
+      document.getElementById('tabJoinRoom').addEventListener('click', () => switchOnlineTab('join'));
+      document.getElementById('btnHostCreate').addEventListener('click', hostCreateRoom);
+      document.getElementById('btnJoinConnect').addEventListener('click', guestJoinRoom);
+      document.getElementById('btnCopyInviteLink').addEventListener('click', () => copyTxt(getInviteLink(), 'Đã sao chép link mời! Gửi Zalo cho bạn bè ngay'));
+      document.getElementById('btnCopyRoomLinkBar').addEventListener('click', shareInvite);
+      document.getElementById('btnNativeShare').addEventListener('click', shareInvite);
+      document.getElementById('btnLeaveOnline').addEventListener('click', () => cleanupOnline(false));
+
+      document.getElementById('chatForm').addEventListener('submit', (e) => {
+        e.preventDefault(); const inp = document.getElementById('chatInput'), txt = inp.value.trim();
+        if (!txt || !net.connected) return;
+        sendNet({ type: 'chat', text: txt }); addChatMsg(net.myName, txt, true); inp.value = '';
+      });
+      document.querySelectorAll('.qchat').forEach(b => b.addEventListener('click', () => {
+        if (!net.connected) return; sendNet({ type: 'chat', text: b.dataset.qchat }); addChatMsg(net.myName, b.dataset.qchat, true);
+      }));
+      document.getElementById('btnOfferDraw').addEventListener('click', () => {
+        if (!net.connected || gameOver) return;
+        sendNet({ type: 'draw_offer' }); showToast('Đã gửi lời đề nghị hòa cho đối thủ!');
+      });
+
+      const syncNewModal = () => {
+        const on = 'bg-amber-500/20 border-amber-400 text-amber-200', off = 'bg-slate-800/80 border-slate-700 text-slate-300';
+        document.querySelectorAll('.opt-mode').forEach(b => b.className = `opt-mode px-3 py-2 rounded-xl border text-sm font-semibold ${b.dataset.mode===modalDraft.mode?on:off}`);
+        document.getElementById('pveOptions').classList.toggle('hidden', modalDraft.mode !== 'pve');
+        document.querySelectorAll('.opt-diff').forEach(b => b.className = `opt-diff px-1.5 py-2 rounded-xl border text-xs font-semibold ${Number(b.dataset.diff)===modalDraft.difficulty?on:off}`);
+        document.querySelectorAll('.opt-side').forEach(b => b.className = `opt-side px-2 py-2 rounded-xl border text-xs font-semibold ${b.dataset.side===modalDraft.sideChoice?on:off}`);
+        document.querySelectorAll('.opt-time').forEach(b => b.className = `opt-time px-2 py-1.5 rounded-xl border text-xs font-semibold ${Number(b.dataset.time)===modalDraft.timeControl?on:off}`);
+        document.querySelectorAll('.opt-inc').forEach(b => b.className = `opt-inc px-2 py-1.5 rounded-xl border text-xs font-semibold ${Number(b.dataset.inc)===modalDraft.increment?on:off}`);
+      };
+      document.getElementById('btnNewGame').addEventListener('click', () => { modalDraft = { mode: config.mode==='pvp'?'pvp':'pve', difficulty: config.difficulty, sideChoice: config.playerSide, timeControl: config.timeControl, increment: config.increment }; syncNewModal(); document.getElementById('modalNewGame').classList.remove('hidden'); });
+      document.getElementById('btnCloseNewGame').addEventListener('click', () => document.getElementById('modalNewGame').classList.add('hidden'));
+      document.querySelectorAll('.opt-mode').forEach(b => b.addEventListener('click', () => { modalDraft.mode = b.dataset.mode; syncNewModal(); }));
+      document.querySelectorAll('.opt-diff').forEach(b => b.addEventListener('click', () => { modalDraft.difficulty = Number(b.dataset.diff); syncNewModal(); }));
+      document.querySelectorAll('.opt-side').forEach(b => b.addEventListener('click', () => { modalDraft.sideChoice = b.dataset.side; syncNewModal(); }));
+      document.querySelectorAll('.opt-time').forEach(b => b.addEventListener('click', () => { modalDraft.timeControl = Number(b.dataset.time); syncNewModal(); }));
+      document.querySelectorAll('.opt-inc').forEach(b => b.addEventListener('click', () => { modalDraft.increment = Number(b.dataset.inc); syncNewModal(); }));
+      document.getElementById('btnStartNewGame').addEventListener('click', () => {
+        document.getElementById('modalNewGame').classList.add('hidden');
+        const side = modalDraft.sideChoice==='rnd' ? (Math.random()<0.5?'r':'b') : modalDraft.sideChoice;
+        startNewGame({ mode: modalDraft.mode, difficulty: modalDraft.difficulty, playerSide: side, timeControl: modalDraft.timeControl, increment: modalDraft.increment, puzzleId: null });
+      });
+
+      document.querySelectorAll('.live-diff').forEach(b => b.addEventListener('click', () => { config.difficulty = Number(b.dataset.liveDiff); updateUI(); }));
+      document.getElementById('btnPuzzles').addEventListener('click', () => {
+        const el = document.getElementById('puzzleList');
+        el.innerHTML = PUZZLES.map((p,i) => `<button type="button" data-puz="${p.id}" class="puz-btn text-left p-3 rounded-xl bg-slate-800/80 hover:bg-slate-700 border ${solvedPuzzles[p.id]?'border-emerald-500/50':'border-slate-700'} space-y-1"><div class="flex justify-between font-bold text-sm text-white"><span>${i+1}. ${p.title}</span><span>${solvedPuzzles[p.id]?'✅':''}</span></div><div class="text-xs text-slate-300"><span class="text-amber-300 font-semibold">${p.diff}</span> • ${p.goal}</div></button>`).join('');
+        el.querySelectorAll('.puz-btn').forEach(b => b.addEventListener('click', () => startPuzzle(b.dataset.puz)));
+        document.getElementById('modalPuzzles').classList.remove('hidden');
+      });
+      document.getElementById('btnClosePuzzles').addEventListener('click', () => document.getElementById('modalPuzzles').classList.add('hidden'));
+      document.getElementById('btnResetPuzzle').addEventListener('click', () => { if (config.puzzleId) startPuzzle(config.puzzleId); });
+      document.getElementById('btnExitPuzzle').addEventListener('click', () => startNewGame({ mode:'pve', difficulty:2, playerSide:'r', timeControl:0, increment:0, puzzleId:null }));
+
+      document.getElementById('btnFEN').addEventListener('click', () => { document.getElementById('fenInput').value = Engine.toFEN(getDispState()); document.getElementById('fenError').classList.add('hidden'); document.getElementById('modalFEN').classList.remove('hidden'); });
+      document.getElementById('btnCloseFEN').addEventListener('click', () => document.getElementById('modalFEN').classList.add('hidden'));
+      document.getElementById('btnCopyFEN').addEventListener('click', () => copyTxt(document.getElementById('fenInput').value.trim(), 'Đã chép FEN!'));
+      document.getElementById('btnResetFEN').addEventListener('click', () => { document.getElementById('fenInput').value = Engine.toFEN(Engine.createInitialState()); });
+      document.getElementById('btnLoadFEN').addEventListener('click', () => {
+        const r = Engine.fromFEN(document.getElementById('fenInput').value), err = document.getElementById('fenError');
+        if (r.error) { err.textContent = r.error; err.classList.remove('hidden'); return; }
+        document.getElementById('modalFEN').classList.add('hidden');
+        startNewGame({ mode:'pve', difficulty:config.difficulty, playerSide:r.state.turn, timeControl:0, increment:0, puzzleId:null }, r.state);
+      });
+
+      document.getElementById('btnUndo').addEventListener('click', () => {
+        if (!history.length || aiBusy || config.mode==='online') return;
+        viewIndex = null;
+        const steps = ((config.mode==='pve'||config.mode==='puzzle') && gameState.turn===config.playerSide && history.length>=2) ? 2 : 1;
+        for (let i=0; i<steps && history.length; i++) { const l = history.pop(); if (positionCounts[l.posKey]) positionCounts[l.posKey]--; gameState = l.stateBefore; }
+        legalMoves = Engine.generateLegalMoves(gameState); lastMove = history.length ? history[history.length-1].move : null;
+        gameOver = false; selectedSq = null; selectedMoves = []; hintMove = null;
+        document.getElementById('modalGameOver').classList.add('hidden'); Sound.move(); updateUI(); drawBoard();
+      });
+
+      document.getElementById('btnHint').addEventListener('click', async () => {
+        if (gameOver || !isHumanTurn() || config.mode==='online') return;
+        aiBusy = true; aiThinkingEl.classList.remove('hidden'); updateUI();
+        const r = await AIWorker.compute(gameState, 3, positionCounts);
+        aiBusy = false; aiThinkingEl.classList.add('hidden');
+        if (r?.move && !gameOver) {
+          hintMove = r.move; const nx = Engine.applyMoveToState(gameState, r.move);
+          showToast(`💡 Gợi ý: ${Engine.formatNotation(gameState, r.move, nx, Engine.generateLegalMoves(nx))}`);
+        }
+        updateUI(); drawBoard();
+      });
+
+      document.getElementById('btnFlip').addEventListener('click', () => { flipped = !flipped; updateUI(); drawBoard(); });
+      document.getElementById('btnLabelStyle').addEventListener('click', () => { useHanzi = !useHanzi; showToast(useHanzi?'Đã chuyển: Chữ Hán':'Đã chuyển: Chữ Việt'); updateUI(); drawBoard(); });
+      document.getElementById('btnTheme').addEventListener('click', () => { themeIdx = (themeIdx + 1) % THEMES.length; drawBoard(); });
+      document.getElementById('btnMute').addEventListener('click', () => { const m = Sound.toggle(); document.getElementById('btnMute').textContent = m?'🔇':'🔊'; });
+      document.getElementById('chkCoords').addEventListener('change', (e) => { showCoords = e.target.checked; resizeCanvas(); });
+
+      document.getElementById('btnCopyHistory').addEventListener('click', () => {
+        if (!history.length) return;
+        let t = ''; for (let i=0;i<history.length;i+=2) t += `${Math.floor(i/2)+1}. ${history[i].notation}${history[i+1]?' | '+history[i+1].notation:''}\n`;
+        copyTxt(t.trim(), 'Đã sao chép biên bản!');
+      });
+      document.getElementById('moveHistoryList').addEventListener('click', (e) => { const b = e.target.closest('.hist-step'); if (b) setViewIndex(Number(b.dataset.step)); });
+      document.getElementById('btnRepFirst').addEventListener('click', () => setViewIndex(0));
+      document.getElementById('btnRepPrev').addEventListener('click', () => setViewIndex((viewIndex===null?history.length:viewIndex)-1));
+      document.getElementById('btnRepNext').addEventListener('click', () => setViewIndex((viewIndex===null?history.length:viewIndex)+1));
+      document.getElementById('btnRepLast').addEventListener('click', () => setViewIndex(null));
+      document.getElementById('btnReturnLive').addEventListener('click', () => setViewIndex(null));
+      document.getElementById('btnBranchHere').addEventListener('click', () => {
+        if (!isReviewing() || config.mode==='online') return;
+        while (history.length > viewIndex) { const p = history.pop(); if (positionCounts[p.posKey]) positionCounts[p.posKey]--; gameState = p.stateBefore; }
+        viewIndex = null; legalMoves = Engine.generateLegalMoves(gameState); lastMove = history.length?history[history.length-1].move:null;
+        gameOver = false; updateUI(); drawBoard();
+      });
+
+      document.getElementById('btnResign').addEventListener('click', () => {
+        if (gameOver || config.mode==='puzzle') return;
+        if (config.mode === 'online') {
+          sendNet({ type: 'resign' });
+          const w = Engine.opponent(config.playerSide);
+          endGame('Bạn đã đầu hàng!', `${net.oppName} giành chiến thắng`, w==='r'?'1 - 0':'0 - 1', '🏳️', false);
+          return;
+        }
+        const loser = config.mode==='pve' ? config.playerSide : gameState.turn, w = Engine.opponent(loser);
+        endGame('Đầu hàng!', w==='r'?'Bên Đỏ thắng':'Bên Đen thắng', w==='r'?'1 - 0':'0 - 1', '🏳️', config.mode==='pvp');
+      });
+
+      document.getElementById('btnReviewBoard').addEventListener('click', () => document.getElementById('modalGameOver').classList.add('hidden'));
+      document.getElementById('btnPlayAgain').addEventListener('click', () => {
+        document.getElementById('modalGameOver').classList.add('hidden');
+        if (config.mode === 'online') {
+          if (!net.connected) { showToast('Đối thủ đã thoát phòng!'); return; }
+          const swapped = config.playerSide === 'r' ? 'b' : 'r';
+          sendNet({ type: 'rematch' });
+          startNewGame({ ...config, playerSide: swapped });
+          addChatMsg('', 'Bắt đầu ván tái đấu (đã đổi màu quân)!', false, true);
+        } else if (config.mode === 'puzzle') {
+          const idx = PUZZLES.findIndex(x => x.id === config.puzzleId);
+          startPuzzle((solvedPuzzles[config.puzzleId] && idx+1 < PUZZLES.length) ? PUZZLES[idx+1].id : config.puzzleId);
+        } else startNewGame(config);
+      });
+
+      // Boot & URL ?room= Auto-Join Detection
+      function boot() {
+        try {
+          const nick = localStorage.getItem('xiangqi_nick'); if (nick) document.getElementById('inpNick').value = nick;
+          const s = JSON.parse(localStorage.getItem('xiangqi_stats_v1')||'null'); if (s) stats = s;
+          const p = JSON.parse(localStorage.getItem('xiangqi_puzzles_v1')||'null'); if (p) solvedPuzzles = p;
+        } catch (_) {}
+
+        positionCounts[Engine.positionKey(gameState)] = 1;
+        resizeCanvas(); updateUI();
+        if (window.ResizeObserver) new ResizeObserver(() => resizeCanvas()).observe(boardContainer);
+        window.addEventListener('resize', resizeCanvas);
+        if (document.fonts?.ready) document.fonts.ready.then(() => drawBoard()).catch(() => {});
+
+        // Auto-open Join Room modal if opened via invite link (?room=XXXX)
+        const roomParam = new URLSearchParams(location.search).get('room');
+        if (roomParam) {
+          document.getElementById('inpJoinCode').value = roomParam.toUpperCase();
+          switchOnlineTab('join');
+          document.getElementById('modalOnline').classList.remove('hidden');
+          showToast(`Bạn được mời vào phòng ${roomParam.toUpperCase()} — bấm "Vào phòng" để đấu!`);
+        }
+      }
+
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+    })();
+  </script>
+</body>
+</html>
