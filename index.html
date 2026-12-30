@@ -150,7 +150,7 @@ html
           <span id="moveCounterBadge" class="px-2 py-0.5 rounded-md bg-slate-800 text-xs font-mono text-slate-300 border border-slate-700 shrink-0">Nước 1</span>
         </div>
 
-        <!-- Online Chat Box (Visible in Online Mode) -->
+        <!-- Online Chat Box -->
         <div id="onlineChatCard" class="hidden rounded-xl glass-panel overflow-hidden flex flex-col">
           <div class="px-3 py-2 border-b border-slate-700/60 flex items-center justify-between">
             <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">💬 Trò chuyện trực tiếp</span>
@@ -245,19 +245,14 @@ html
         </div>
         <button id="btnCloseOnline" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">✕</button>
       </div>
-
       <div>
         <label class="block text-xs font-semibold text-slate-400 mb-1">Tên hiển thị của bạn</label>
         <input id="inpNick" type="text" maxlength="20" placeholder="Ví dụ: Kỳ thủ Minh" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-400" />
       </div>
-
-      <!-- Tabs: Create / Join -->
       <div class="grid grid-cols-2 gap-2">
         <button id="tabCreateRoom" type="button" class="py-2 rounded-xl border text-xs sm:text-sm font-bold transition bg-emerald-500/20 border-emerald-400 text-emerald-200">🏠 Tạo phòng mới</button>
         <button id="tabJoinRoom" type="button" class="py-2 rounded-xl border text-xs sm:text-sm font-bold transition bg-slate-800 border-slate-700 text-slate-300">🔑 Vào bằng mã</button>
       </div>
-
-      <!-- Create Room Pane -->
       <div id="paneCreateRoom" class="space-y-3">
         <div class="grid grid-cols-2 gap-2">
           <div>
@@ -278,8 +273,6 @@ html
           </div>
         </div>
         <button id="btnHostCreate" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition shadow-lg shadow-emerald-500/20">Tạo phòng & Lấy link mời</button>
-
-        <!-- Waiting Box -->
         <div id="hostWaitingBox" class="hidden rounded-xl bg-slate-950 border border-emerald-500/40 p-3.5 space-y-2.5 text-center">
           <div class="text-xs text-slate-400">Mã phòng của bạn (gửi cho bạn bè):</div>
           <div id="hostCodeDisplay" class="text-3xl font-black font-mono tracking-[0.25em] text-emerald-300">----</div>
@@ -288,11 +281,9 @@ html
             <button id="btnNativeShare" type="button" class="py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">📤 Chia sẻ Zalo...</button>
           </div>
           <p id="hostWaitStatus" class="text-xs text-amber-300 animate-pulse">⏳ Đang chờ bạn bè vào phòng...</p>
-          <p id="localFileWarn" class="hidden text-[11px] text-slate-400 leading-snug">Lưu ý: Bạn đang mở file offline. Hãy đưa file lên web miễn phí (Netlify Drop) để có link HTTPS gửi qua Zalo.</p>
+          <p id="localFileWarn" class="hidden text-[11px] text-slate-400 leading-snug">Lưu ý: Bạn đang mở file offline. Hãy đưa lên GitHub Pages để có link HTTPS gửi qua Zalo.</p>
         </div>
       </div>
-
-      <!-- Join Room Pane -->
       <div id="paneJoinRoom" class="hidden space-y-3">
         <div>
           <label class="block text-xs font-semibold text-slate-400 mb-1">Nhập mã phòng 4 ký tự</label>
@@ -396,7 +387,6 @@ html
     (() => {
       'use strict';
 
-      // Dynamic PWA Manifest so mobile users can "Add to Home Screen"
       try {
         const iconSvg = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#b91c1c"/><circle cx="256" cy="256" r="200" fill="#fdf6e3" stroke="#f59e0b" stroke-width="18"/><text x="256" y="335" font-size="250" text-anchor="middle" fill="#b91c1c" font-family="serif" font-weight="bold">帥</text></svg>`);
         const mf = { name: 'Cờ Tướng Online', short_name: 'Cờ Tướng', start_url: '.', display: 'standalone', background_color: '#0f172a', theme_color: '#0f172a', icons: [{ src: iconSvg, sizes: '512x512', type: 'image/svg+xml' }] };
@@ -429,8 +419,11 @@ html
         const opp = (col) => col === 'r' ? 'b' : 'r';
 
         function findGeneral(b, col) {
-          for (let r = (col === 'r' ? 7 : 0); r <= (col === 'r' ? 9 : 2); r++)
-            for (let c = 3; c <= 5; c++) if (b[r][c] && b[r][c].color === col && b[r][c].type === 'K') return { r, c };
+          for (let r = (col === 'r' ? 7 : 0); r <= (col === 'r' ? 9 : 2); r++) {
+            for (let c = 3; c <= 5; c++) {
+              if (b[r][c] && b[r][c].color === col && b[r][c].type === 'K') return { r, c };
+            }
+          }
           return null;
         }
 
@@ -438,7 +431,8 @@ html
           const k = findGeneral(b, col); if (!k) return true;
           const ek = findGeneral(b, opp(col));
           if (ek && ek.c === k.c) {
-            let blk = false; for (let r = Math.min(k.r, ek.r) + 1; r < Math.max(k.r, ek.r); r++) if (b[r][k.c]) { blk = true; break; }
+            let blk = false;
+            for (let r = Math.min(k.r, ek.r) + 1; r < Math.max(k.r, ek.r); r++) { if (b[r][k.c]) { blk = true; break; } }
             if (!blk) return true;
           }
           const e = opp(col);
@@ -446,7 +440,10 @@ html
             let r = k.r + dr, c = k.c + dc, scr = false;
             while (inB(r, c)) {
               const p = b[r][c];
-              if (p) { if (!scr) { if (p.color === e && p.type === 'R') return true; scr = true; } else { if (p.color === e && p.type === 'C') return true; break; } }
+              if (p) {
+                if (!scr) { if (p.color === e && p.type === 'R') return true; scr = true; }
+                else { if (p.color === e && p.type === 'C') return true; break; }
+              }
               r += dr; c += dc;
             }
           }
@@ -455,27 +452,70 @@ html
             if (!inB(hr, hc)) continue;
             const p = b[hr][hc];
             if (p && p.color === e && p.type === 'H') {
-              const lr = hr + (Math.abs(dr) === 2 ? (dr > 0 ? -1 : 1) : 0), lc = hc + (Math.abs(dc) === 2 ? (dc > 0 ? -1 : 1) : 0);
+              const lr = hr + (Math.abs(dr) === 2 ? (dr > 0 ? -1 : 1) : 0);
+              const lc = hc + (Math.abs(dc) === 2 ? (dc > 0 ? -1 : 1) : 0);
               if (!b[lr][lc]) return true;
             }
           }
           const fr = e === 'b' ? k.r - 1 : k.r + 1;
           if (inB(fr, k.c) && b[fr][k.c]?.color === e && b[fr][k.c]?.type === 'P') return true;
-          for (const dc of [-1, 1]) if (inB(k.r, k.c + dc) && b[k.r][k.c + dc]?.color === e && b[k.r][k.c + dc]?.type === 'P') return true;
+          for (const dc of [-1, 1]) {
+            if (inB(k.r, k.c + dc) && b[k.r][k.c + dc]?.color === e && b[k.r][k.c + dc]?.type === 'P') return true;
+          }
           return false;
         }
 
         function genPseudo(b, r, c) {
           const p = b[r][c]; if (!p) return [];
           const m = [], col = p.color, e = opp(col);
-          const add = (nr, nc) => { if (inB(nr, nc) && (!b[nr][nc] || b[nr][nc].color === e)) m.push({ from:{r,c}, to:{r:nr,c:nc}, capture:b[nr][nc]||null }); };
-          if (p.type === 'K') for (const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]) if (inPal(r+dr, c+dc, col)) add(r+dr, c+dc);
-          else if (p.type === 'A') for (const [dr,dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) if (inPal(r+dr, c+dc, col)) add(r+dr, c+dc);
-          else if (p.type === 'E') for (const [dr,dc] of [[-2,-2],[-2,2],[2,-2],[2,2]]) { const nr=r+dr, nc=c+dc; if (inB(nr,nc) && !(col==='r'&&nr<5) && !(col==='b'&&nr>4) && !b[r+dr/2][c+dc/2]) add(nr,nc); }
-          else if (p.type === 'H') for (const [dr,dc,lr,lc] of [[-2,-1,-1,0],[-2,1,-1,0],[2,-1,1,0],[2,1,1,0],[-1,-2,0,-1],[1,-2,0,-1],[-1,2,0,1],[1,2,0,1]]) if (inB(r+dr,c+dc) && !b[r+lr][c+lc]) add(r+dr,c+dc);
-          else if (p.type === 'R') for (const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]) { let nr=r+dr,nc=c+dc; while (inB(nr,nc)) { const t=b[nr][nc]; if (!t) m.push({from:{r,c},to:{r:nr,c:nc},capture:null}); else { if (t.color===e) m.push({from:{r,c},to:{r:nr,c:nc},capture:t}); break; } nr+=dr; nc+=dc; } }
-          else if (p.type === 'C') for (const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]) { let nr=r+dr,nc=c+dc,j=false; while (inB(nr,nc)) { const t=b[nr][nc]; if (!j) { if (!t) m.push({from:{r,c},to:{r:nr,c:nc},capture:null}); else j=true; } else if (t) { if (t.color===e) m.push({from:{r,c},to:{r:nr,c:nc},capture:t}); break; } nr+=dr; nc+=dc; } }
-          else if (p.type === 'P') { add(r + (col==='r'?-1:1), c); if (col==='r'?r<=4:r>=5) { add(r,c-1); add(r,c+1); } }
+          const add = (nr, nc) => {
+            if (inB(nr, nc) && (!b[nr][nc] || b[nr][nc].color === e)) {
+              m.push({ from:{r,c}, to:{r:nr,c:nc}, capture:b[nr][nc]||null });
+            }
+          };
+
+          if (p.type === 'K') {
+            for (const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]) { if (inPal(r+dr, c+dc, col)) add(r+dr, c+dc); }
+          } else if (p.type === 'A') {
+            for (const [dr,dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) { if (inPal(r+dr, c+dc, col)) add(r+dr, c+dc); }
+          } else if (p.type === 'E') {
+            for (const [dr,dc] of [[-2,-2],[-2,2],[2,-2],[2,2]]) {
+              const nr = r+dr, nc = c+dc;
+              if (inB(nr,nc) && !(col==='r'&&nr<5) && !(col==='b'&&nr>4) && !b[r+dr/2][c+dc/2]) add(nr,nc);
+            }
+          } else if (p.type === 'H') {
+            for (const [dr,dc,lr,lc] of [[-2,-1,-1,0],[-2,1,-1,0],[2,-1,1,0],[2,1,1,0],[-1,-2,0,-1],[1,-2,0,-1],[-1,2,0,1],[1,2,0,1]]) {
+              if (inB(r+dr,c+dc) && !b[r+lr][c+lc]) add(r+dr,c+dc);
+            }
+          } else if (p.type === 'R') {
+            for (const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+              let nr = r+dr, nc = c+dc;
+              while (inB(nr,nc)) {
+                const t = b[nr][nc];
+                if (!t) m.push({ from:{r,c}, to:{r:nr,c:nc}, capture:null });
+                else { if (t.color === e) m.push({ from:{r,c}, to:{r:nr,c:nc}, capture:t }); break; }
+                nr += dr; nc += dc;
+              }
+            }
+          } else if (p.type === 'C') {
+            for (const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+              let nr = r+dr, nc = c+dc, j = false;
+              while (inB(nr,nc)) {
+                const t = b[nr][nc];
+                if (!j) {
+                  if (!t) m.push({ from:{r,c}, to:{r:nr,c:nc}, capture:null });
+                  else j = true;
+                } else if (t) {
+                  if (t.color === e) m.push({ from:{r,c}, to:{r:nr,c:nc}, capture:t });
+                  break;
+                }
+                nr += dr; nc += dc;
+              }
+            }
+          } else if (p.type === 'P') {
+            add(r + (col === 'r' ? -1 : 1), c);
+            if (col === 'r' ? r <= 4 : r >= 5) { add(r, c - 1); add(r, c + 1); }
+          }
           return m;
         }
 
@@ -490,20 +530,23 @@ html
 
         function generateLegalMoves(st, col = st.turn) {
           const res = [], b = st.board;
-          for (let r = 0; r < 10; r++) for (let c = 0; c < 9; c++) {
-            const p = b[r][c]; if (!p || p.color !== col) continue;
-            for (const m of genPseudo(b, r, c)) {
-              const sv = b[m.to.r][m.to.c]; b[m.to.r][m.to.c] = p; b[m.from.r][m.from.c] = null;
-              const bad = isGeneralInCheck(b, col);
-              b[m.from.r][m.from.c] = p; b[m.to.r][m.to.c] = sv;
-              if (!bad) res.push(m);
+          for (let r = 0; r < 10; r++) {
+            for (let c = 0; c < 9; c++) {
+              const p = b[r][c]; if (!p || p.color !== col) continue;
+              for (const m of genPseudo(b, r, c)) {
+                const sv = b[m.to.r][m.to.c]; b[m.to.r][m.to.c] = p; b[m.from.r][m.from.c] = null;
+                const bad = isGeneralInCheck(b, col);
+                b[m.from.r][m.from.c] = p; b[m.to.r][m.to.c] = sv;
+                if (!bad) res.push(m);
+              }
             }
           }
           return res;
         }
 
         function positionKey(st) {
-          let s = ''; for (let r = 0; r < 10; r++) for (let c = 0; c < 9; c++) { const p = st.board[r][c]; s += p ? (p.color + p.type) : '.'; }
+          let s = '';
+          for (let r = 0; r < 10; r++) for (let c = 0; c < 9; c++) { const p = st.board[r][c]; s += p ? (p.color + p.type) : '.'; }
           return s + '|' + st.turn;
         }
 
@@ -736,7 +779,7 @@ html
       }
 
       // =========================================================================
-      // 3. CORE GAME STATE & ONLINE (PEERJS) STATE
+      // 3. CORE STATE & ONLINE (PEERJS) STATE
       // =========================================================================
       let initialCustomState = null, gameState = Engine.createInitialState(), legalMoves = Engine.generateLegalMoves(gameState);
       let history = [], positionCounts = {}, viewIndex = null;
@@ -749,7 +792,6 @@ html
       let cursorSq = { r:7, c:4 }, cursorActive = false, dragState = null, animState = null, rafId = null;
       let clocks = { r:0, b:0 }, clockIntervalId = null, stats = { w:0, d:0, l:0 }, solvedPuzzles = {};
 
-      // Online P2P state
       const PEER_PREFIX = 'cotuong26-';
       let net = { peer: null, conn: null, roomCode: '', isHost: false, myName: 'Bạn', oppName: 'Đối thủ', connected: false };
 
@@ -774,7 +816,7 @@ html
         canvasW = Math.max(250, Math.floor(rect.width)); canvasH = Math.round(canvasW * 10 / 9); dpr = window.devicePixelRatio || 1;
         canvas.width = Math.round(canvasW * dpr); canvas.height = Math.round(canvasH * dpr);
         canvas.style.width = canvasW + 'px'; canvas.style.height = canvasH + 'px';
-        cell = showCoords ? Math.min(canvasW / 9.3, canvasH / 10.65) : Math.min(canvasW / 9.2, canvasH / 10.2);
+        cell = showCoords ? Math.min(canvasW / 9.4, canvasH / 11.15) : Math.min(canvasW / 9.2, canvasH / 10.2);
         padX = (canvasW - cell * 8) / 2; padY = (canvasH - cell * 9) / 2;
         drawBoard();
       }
@@ -830,10 +872,10 @@ html
         ctx.fillText(useHanzi ? '漢 界' : 'HÁN GIỚI', padX + 6*cell, ry);
 
         if (showCoords) {
-          ctx.font = `700 ${Math.max(10, Math.round(cell*0.25))}px Inter,sans-serif`;
+          ctx.font = `700 ${Math.max(10, Math.round(cell*0.26))}px Inter,sans-serif`;
           for (let sc = 0; sc <= 8; sc++) {
-            ctx.fillText(String(flipped ? 9-sc : sc+1), padX + sc*cell, padY - cell*0.44);
-            ctx.fillText(String(flipped ? sc+1 : 9-sc), padX + sc*cell, padY + cell*9 + cell*0.44);
+            ctx.fillText(String(flipped ? 9-sc : sc+1), padX + sc*cell, padY - cell*0.68);
+            ctx.fillText(String(flipped ? sc+1 : 9-sc), padX + sc*cell, padY + cell*9 + cell*0.68);
           }
         }
         [[2,1],[2,7],[7,1],[7,7],[3,0],[3,2],[3,4],[3,6],[3,8],[6,0],[6,2],[6,4],[6,6],[6,8]].forEach(([r,c]) => {
@@ -922,13 +964,10 @@ html
           span.textContent = isSelf ? text : `${sender}: ${text}`;
           div.appendChild(span);
         }
-        box.appendChild(div);
-        box.scrollTop = box.scrollHeight;
+        box.appendChild(div); box.scrollTop = box.scrollHeight;
       }
 
-      function sendNet(payload) {
-        if (net.conn && net.conn.open) net.conn.send(payload);
-      }
+      const sendNet = (p) => { if (net.conn && net.conn.open) net.conn.send(p); };
 
       function cleanupOnline(silent = false) {
         if (net.conn) { try { net.conn.close(); } catch (_) {} net.conn = null; }
@@ -975,9 +1014,7 @@ html
             const match = legalMoves.find(m => m.from.r===data.move.from.r && m.from.c===data.move.from.c && m.to.r===data.move.to.r && m.to.c===data.move.to.c);
             if (match) executeMove(match, false, true);
           } else if (data.type === 'chat') {
-            Sound.msg();
-            addChatMsg(net.oppName, data.text, false);
-            showToast(`💬 ${net.oppName}: ${data.text}`);
+            Sound.msg(); addChatMsg(net.oppName, data.text, false); showToast(`💬 ${net.oppName}: ${data.text}`);
           } else if (data.type === 'resign') {
             const winner = config.playerSide;
             endGame('Đối thủ đầu hàng! 🏆', `${net.oppName} đã nhận thua`, winner==='r'?'1 - 0':'0 - 1', '🏆', true);
@@ -985,17 +1022,14 @@ html
             if (!gameOver && confirm(`${net.oppName} muốn xin hòa ván này. Bạn có đồng ý không?`)) {
               sendNet({ type: 'draw_accept' });
               endGame('Hòa cờ! 🤝', 'Hai bên đồng ý hòa', '½ - ½', '🤝', false);
-            } else {
-              sendNet({ type: 'draw_decline' });
-            }
+            } else sendNet({ type: 'draw_decline' });
           } else if (data.type === 'draw_accept') {
             endGame('Hòa cờ! 🤝', `${net.oppName} đã đồng ý hòa`, '½ - ½', '🤝', false);
           } else if (data.type === 'draw_decline') {
             showToast(`${net.oppName} từ chối xin hòa — tiếp tục đánh!`);
           } else if (data.type === 'rematch') {
             document.getElementById('modalGameOver').classList.add('hidden');
-            const swapped = config.playerSide === 'r' ? 'b' : 'r';
-            startNewGame({ ...config, playerSide: swapped });
+            startNewGame({ ...config, playerSide: config.playerSide === 'r' ? 'b' : 'r' });
             addChatMsg('', 'Bắt đầu ván tái đấu (đã đổi màu quân)!', false, true);
             showToast('🔄 Bắt đầu ván tái đấu!');
           }
@@ -1003,21 +1037,16 @@ html
 
         conn.on('close', () => {
           net.connected = false;
-          if (config.mode === 'online') {
-            addChatMsg('', `${net.oppName} đã ngắt kết nối.`, false, true);
-            showToast(`⚠️ ${net.oppName} đã rời phòng`);
-            updateUI();
-          }
+          if (config.mode === 'online') { addChatMsg('', `${net.oppName} đã ngắt kết nối.`, false, true); showToast(`⚠️ ${net.oppName} đã rời phòng`); updateUI(); }
         });
       }
 
       function hostCreateRoom() {
-        if (typeof Peer === 'undefined') { showToast('Lỗi tải thư viện mạng (PeerJS). Kiểm tra kết nối Internet!'); return; }
+        if (typeof Peer === 'undefined') { showToast('Lỗi tải thư viện mạng (PeerJS)!'); return; }
         cleanupOnline(true);
         net.myName = (document.getElementById('inpNick').value.trim() || 'Chủ phòng').slice(0, 20);
         try { localStorage.setItem('xiangqi_nick', net.myName); } catch (_) {}
-        net.isHost = true;
-        net.roomCode = genRoomCode();
+        net.isHost = true; net.roomCode = genRoomCode();
         document.getElementById('hostCodeDisplay').textContent = net.roomCode;
         document.getElementById('hostWaitingBox').classList.remove('hidden');
         document.getElementById('localFileWarn').classList.toggle('hidden', location.protocol !== 'file:');
@@ -1026,13 +1055,8 @@ html
         net.peer = new Peer(PEER_PREFIX + net.roomCode.toLowerCase(), {
           config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] }
         });
-        net.peer.on('open', () => {
-          document.getElementById('hostWaitStatus').textContent = '⏳ Đang chờ bạn bè vào phòng...';
-        });
-        net.peer.on('connection', (conn) => {
-          if (net.conn && net.conn.open) { conn.close(); return; }
-          wireConnection(conn);
-        });
+        net.peer.on('open', () => { document.getElementById('hostWaitStatus').textContent = '⏳ Đang chờ bạn bè vào phòng...'; });
+        net.peer.on('connection', (conn) => { if (net.conn && net.conn.open) { conn.close(); return; } wireConnection(conn); });
         net.peer.on('error', (err) => {
           if (err.type === 'unavailable-id') hostCreateRoom();
           else document.getElementById('hostWaitStatus').textContent = '⚠️ Lỗi mạng: ' + err.type;
@@ -1053,10 +1077,7 @@ html
         net.peer = new Peer(undefined, {
           config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] }
         });
-        net.peer.on('open', () => {
-          const conn = net.peer.connect(PEER_PREFIX + code.toLowerCase(), { reliable: true });
-          wireConnection(conn);
-        });
+        net.peer.on('open', () => { wireConnection(net.peer.connect(PEER_PREFIX + code.toLowerCase(), { reliable: true })); });
         net.peer.on('error', (err) => {
           js.textContent = err.type === 'peer-unavailable'
             ? `❌ Không tìm thấy phòng "${code}". Kiểm tra lại mã hoặc chủ phòng đã thoát!`
@@ -1087,9 +1108,7 @@ html
         gameState = next; legalMoves = nl; lastMove = move; viewIndex = null;
         selectedSq = null; selectedMoves = []; hintMove = null;
 
-        if (config.mode === 'online' && !fromRemote) {
-          sendNet({ type: 'move', move: { from: move.from, to: move.to }, clocks });
-        }
+        if (config.mode === 'online' && !fromRemote) sendNet({ type: 'move', move: { from: move.from, to: move.to }, clocks });
 
         if (Engine.isGeneralInCheck(gameState.board, gameState.turn)) { Sound.check(); if (nl.length) showToast('Chiếu tướng!'); }
         else if (move.capture) Sound.capture(); else Sound.move();
@@ -1177,7 +1196,7 @@ html
 
         document.getElementById('onlineBanner').classList.toggle('hidden', !isOn);
         document.getElementById('onlineChatCard').classList.toggle('hidden', !isOn);
-        document.getElementById('evalWrap').classList.toggle('hidden', isOn); // Hide engine eval during fair PvP online
+        document.getElementById('evalWrap').classList.toggle('hidden', isOn);
         if (isOn) {
           document.getElementById('onlineRoomBadge').textContent = net.roomCode;
           document.getElementById('onlineConnText').textContent = net.connected ? `Đang đấu với ${net.oppName}` : 'Mất kết nối';
@@ -1218,7 +1237,6 @@ html
         document.getElementById('topTurnDot').classList.toggle('hidden', gameOver || ds.turn !== tc);
         document.getElementById('bottomTurnDot').classList.toggle('hidden', gameOver || ds.turn !== bc);
 
-        // Captured
         const start = {R:2,C:2,H:2,A:2,E:2,P:5}, cur = {r:{R:0,C:0,H:0,A:0,E:0,P:0},b:{R:0,C:0,H:0,A:0,E:0,P:0}};
         let rM = 0, bM = 0;
         for (let r=0;r<10;r++) for (let c=0;c<9;c++) { const p = ds.board[r][c]; if (!p||p.type==='K') continue; cur[p.color][p.type]++; p.color==='r'?rM+=MAT[p.type]:bM+=MAT[p.type]; }
@@ -1231,7 +1249,6 @@ html
         };
         drawCap('topCaptured', tc); drawCap('bottomCaptured', bc);
 
-        // Status
         const sd = document.getElementById('statusDot'), st = document.getElementById('statusTitle'), sdet = document.getElementById('statusDetail');
         if (rev) { sd.className='w-3 h-3 rounded-full bg-sky-400 shrink-0'; st.textContent=`Xem lại nước ${viewIndex}`; sdet.textContent='Nhấn "Hiện tại" để tiếp tục'; }
         else if (gameOver) { sd.className='w-3 h-3 rounded-full bg-amber-400 shrink-0'; st.textContent='Ván đấu đã kết thúc'; sdet.textContent='Nhấn "Chơi tiếp" hoặc "Ván mới"'; }
@@ -1243,13 +1260,11 @@ html
         }
         document.getElementById('moveCounterBadge').textContent = `Nước ${ds.fullMoveNumber}`;
 
-        // Eval bar
         const raw = Engine.evaluateBoard(ds.board) / 100, cl = Math.max(-12, Math.min(12, raw));
         document.getElementById('evalBlack').style.height = `${(100 - (50 + (cl/12)*45)).toFixed(1)}%`;
         const et = document.getElementById('evalText'); et.textContent = (raw>0?'+':'') + raw.toFixed(1);
         et.style.bottom = raw>=0?'4px':'auto'; et.style.top = raw<0?'4px':'auto';
 
-        // Replay & History
         document.getElementById('replayBadge').classList.toggle('hidden', !rev);
         document.getElementById('replayStepText').textContent = String(viewIndex || 0);
         document.getElementById('replayActionBar').classList.toggle('hidden', !rev);
@@ -1359,12 +1374,9 @@ html
         const link = getInviteLink();
         if (navigator.share && location.protocol !== 'file:') {
           navigator.share({ title: 'Chơi Cờ Tướng cùng mình!', text: `Vào phòng ${net.roomCode} đấu Cờ Tướng với mình nhé!`, url: link }).catch(() => {});
-        } else {
-          copyTxt(link, 'Đã chép link/mã mời — dán vào Zalo gửi bạn bè ngay!');
-        }
+        } else copyTxt(link, 'Đã chép link/mã mời — dán vào Zalo gửi bạn bè ngay!');
       }
 
-      // Wire All Buttons
       const switchOnlineTab = (tab) => {
         const isC = tab === 'create';
         document.getElementById('paneCreateRoom').classList.toggle('hidden', !isC);
@@ -1514,7 +1526,6 @@ html
         } else startNewGame(config);
       });
 
-      // Boot & URL ?room= Auto-Join Detection
       function boot() {
         try {
           const nick = localStorage.getItem('xiangqi_nick'); if (nick) document.getElementById('inpNick').value = nick;
@@ -1528,7 +1539,6 @@ html
         window.addEventListener('resize', resizeCanvas);
         if (document.fonts?.ready) document.fonts.ready.then(() => drawBoard()).catch(() => {});
 
-        // Auto-open Join Room modal if opened via invite link (?room=XXXX)
         const roomParam = new URLSearchParams(location.search).get('room');
         if (roomParam) {
           document.getElementById('inpJoinCode').value = roomParam.toUpperCase();
